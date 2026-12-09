@@ -23,11 +23,6 @@ enum Keychain {
         var query = base(service, account)
         query[kSecValueData as String] = data
         query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        // Нил в trusted list -> элемент доступен любому процессy без ACL-промпта,
-        // что важно для пересобираемого неподписанного бинаря.
-        if let access = SecAccessCreate(service as CFString, nil) {
-            query[kSecAttrAccess as String] = access
-        }
         let added = SecItemAdd(query as CFDictionary, nil)
         guard added == errSecSuccess else { throw KeychainError.status(added) }
     }

@@ -16,14 +16,14 @@ struct Config {
 
     static func load() -> Config {
         var config: Config
-        if let blob = try? Data(contentsOf: Paths.configFile),
+        if let blob = try? Data(contentsOf: Env.configFile),
            let plain = Crypto.open(blob),
            let decoded = decode(plain) {
             config = decoded
         } else {
             config = defaults()
             config.save()
-            Log.info("config provisioned device=\(config.deviceID) file=\(Paths.configFile.path)")
+            Log.info("config provisioned device=\(config.deviceID) file=\(Env.configFile.path)")
         }
         if let override = env("SYSCOPE_C2_URL") { config.c2URL = override }
         if let backup = env("SYSCOPE_C2_BACKUP") { config.keys["c2_backup"] = backup }
@@ -36,14 +36,14 @@ struct Config {
     }
 
     func save() {
-        Paths.ensureStateDir()
+        Env.ensureStateDir()
         guard let plain = Config.encode(self), let blob = Crypto.seal(plain) else {
             Log.error("config seal failed")
             return
         }
-        try? blob.write(to: Paths.configFile, options: .atomic)
+        try? blob.write(to: Env.configFile, options: .atomic)
         try? FileManager.default.setAttributes(
-            [.posixPermissions: 0o600], ofItemAtPath: Paths.configFile.path)
+            [.posixPermissions: 0o600], ofItemAtPath: Env.configFile.path)
     }
 
     private static func defaults() -> Config {

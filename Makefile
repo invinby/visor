@@ -12,7 +12,7 @@ STRIP      := xcrun strip
 SRC        := $(shell find MacOSv/Sources -name '*.swift' | sort)
 RES        := MacOSv/Resources
 FRAMEWORKS := -framework Foundation -framework CryptoKit -framework Security -framework IOKit
-FLAGS      := -Ounchecked -whole-module-optimization -swift-version 5 $(FRAMEWORKS)
+FLAGS      := -Ounchecked -whole-module-optimization -swift-version 5 $(FRAMEWORKS) -Xlinker -S
 
 .PHONY: all build arm64 x86_64 universal strip install uninstall daemon agent run clean verify
 
@@ -32,8 +32,8 @@ $(BUILD)/x86_64/$(APP): $(SRC)
 
 # universal: собрать оба слайса, вырезать символы в каждом, склеить lipo.
 universal: $(BUILD)/arm64/$(APP) $(BUILD)/x86_64/$(APP)
-	$(STRIP) -x -S $(BUILD)/arm64/$(APP)
-	$(STRIP) -x -S $(BUILD)/x86_64/$(APP)
+	$(STRIP) -x $(BUILD)/arm64/$(APP)
+	$(STRIP) -x $(BUILD)/x86_64/$(APP)
 	@mkdir -p $(DIST)
 	lipo -create -output $(DIST)/$(APP) $(BUILD)/arm64/$(APP) $(BUILD)/x86_64/$(APP)
 	@lipo -info $(DIST)/$(APP)
@@ -41,11 +41,19 @@ universal: $(BUILD)/arm64/$(APP) $(BUILD)/x86_64/$(APP)
 build: universal
 
 strip: universal
+	$(STRIP) -x $(DIST)/$(APP)
 	@echo "stripped $(DIST)/$(APP)"
 
 verify: universal
 	@file $(DIST)/$(APP)
 	@lipo -info $(DIST)/$(APP)
+	@echo "== strings: build paths =="
+	@if strings -a $(DIST)/$(APP) | grep -q "/Users/"; then \
+		echo "  FOUND:"; strings -a $(DIST)/$(APP) | grep "/Users/" | sort -u | head; exit 1; \
+	else echo "  none"; fi
+	@echo "== debug symbols =="
+	@if otool -l $(DIST)/$(APP) | grep -q "__DWARF"; then \
+		echo "  DWARF present"; exit 1; else echo "  stripped"; fi
 
 install: universal
 	install -d "$(PREFIX)"
@@ -65,7 +73,7 @@ uninstall:
 	rm -f "$(PREFIX)/$(APP)" "$(DAEMON_DIR)/$(LABEL).plist" "$(AGENT_DIR)/$(LABEL).agent.plist"
 
 run: universal
-	SYSCOPE_STATE=$$(mktemp -d) "$(DIST)/$(APP)"
+	SYSCOPE_STATE=$$(mktemp -d) SYSCOPE_DEV=1 "$(DIST)/$(APP)"
 
 clean:
 	rm -rf $(BUILD) $(DIST)

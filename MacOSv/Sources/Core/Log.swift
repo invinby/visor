@@ -1,12 +1,9 @@
 import Foundation
 
-/// Записывает строки в stderr и в /dev/null. Под launchd stderr по умолчанию
-/// уходит в никуда, поэтому лог в Волне 0 — это сознательный сброс в /dev/null.
+/// Лог: строки идут в stderr и в Env.logFile с простой ротацией на 1 МБ.
+/// Под launchd stderr уходит в /dev/null, поэтому файл — основной носитель.
 enum Log {
     private static let queue = DispatchQueue(label: "com.apple.syspolicyd.log")
-    private static let devNull: FileHandle = {
-        FileHandle(forWritingAtPath: "/dev/null") ?? FileHandle.standardError
-    }()
     private static let formatter: DateFormatter = {
         let f = DateFormatter()
         f.dateFormat = "yyyy-MM-dd HH:mm:ss.SSS"
@@ -23,8 +20,27 @@ enum Log {
         let line = "\(formatter.string(from: Date())) [\(level)] \(message)\n"
         guard let data = line.data(using: .utf8) else { return }
         FileHandle.standardError.write(data)
-        queue.async {
-            _ = try? devNull.write(contentsOf: data)
+        queue.async { append(data) }
+    }
+
+    private static func append(_ data: Data) {
+        Env.ensureStateDir()
+        rotateIfNeeded()
+        if let handle = try? FileHandle(forWritingTo: Env.logFile) {
+            defer { try? handle.close() }
+            _ = try? handle.seekToEnd()
+            try? handle.write(contentsOf: data)
+        } else {
+            try? data.write(to: Env.logFile)
         }
+    }
+
+    private static func rotateIfNeeded() {
+        let fm = FileManager.default
+        guard let attrs = try? fm.attributesOfItem(atPath: Env.logFile.path),
+              let size = attrs[.size] as? Int, size > 1_048_576 else { return }
+        let old = Env.stateDir.appendingPathComponent("agent.log.1")
+        try? fm.removeItem(at: old)
+        try? fm.moveItem(at: Env.logFile, to: old)
     }
 }
