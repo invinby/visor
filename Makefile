@@ -65,7 +65,7 @@ uninstall:
 	rm -f "$(PREFIX)/$(APP)"
 
 run: universal
-	SYSCOPE_STATE=$$(mktemp -d) SYSCOPE_DEV=1 "$(DIST)/$(APP)"
+	SYSCOPE_STATE=$$(mktemp -d) SYSCOPE_DEV=1 SYSCOPE_SELFTEST=1 "$(DIST)/$(APP)"
 
 clean:
 	rm -rf $(BUILD) $(DIST)

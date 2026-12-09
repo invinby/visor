@@ -1,7 +1,7 @@
 import Foundation
 
-/// Ядро: инициализация, чтение конфига, запуск транспорта, чистое завершение
-/// по SIGTERM/SIGINT/SIGHUP.
+/// Ядро: инициализация, чтение конфига, запуск транспорта, маршрутизация команд,
+/// чистое завершение по SIGTERM/SIGINT/SIGHUP.
 final class Agent {
     private let queue = DispatchQueue(label: "com.apple.syspolicyd.core")
     private let config: Config
@@ -16,26 +16,65 @@ final class Agent {
 
     func run() {
         installSignals()
-        transport.onTask = { [weak self] envelope in
-            Log.info("task kind=\(envelope.kind) id=\(envelope.taskID) bytes=\(envelope.body.count)")
-            self?.dispatch(envelope)
-        }
+        transport.onTask = { [weak self] envelope in self?.handle(envelope) }
         Log.info("started pid=\(getpid()) device=\(config.deviceID) host=\(Hardware.hostname())")
         transport.start()
-        transport.send(kind: .heartbeat, body: Data("online".utf8)) { error in
+        if ProcessInfo.processInfo.environment["SYSCOPE_SELFTEST"] != nil { selftest() }
+        transport.send(kind: .heartbeat, body: json(["status": "online"])) { error in
             if let error = error { Log.warn("heartbeat not delivered: \(error)") }
         }
         dispatchMain()
     }
 
-    /// Точка входа для Волны 1: пока только подтверждение приёма.
-    private func dispatch(_ envelope: Envelope) {
-        if envelope.kind == .poll {
-            transport.send(kind: .result, body: Data("ack".utf8)) { error in
+    // MARK: - dispatch
+
+    private func handle(_ envelope: Envelope) {
+        switch envelope.kind {
+        case .cmd:
+            transport.send(kind: .result, body: handleCommand(envelope.body)) { error in
+                if let error = error { Log.warn("result not delivered: \(error)") }
+            }
+        case .poll:
+            transport.send(kind: .result, body: json(["ack": true])) { error in
                 if let error = error { Log.warn("ack not delivered: \(error)") }
             }
+        default:
+            break
         }
     }
+
+    private func handleCommand(_ body: Data) -> Data {
+        guard let request = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any],
+              let name = request["cmd"] as? String else {
+            return json(["error": "bad command"])
+        }
+        let result: [String: Any]
+        switch name {
+        case "sysinfo":
+            result = SysInfo.collect()
+        case "shell":
+            result = Shell.run(command: request["command"] as? String ?? "true",
+                               cwd: request["cwd"] as? String ?? "/")
+        default:
+            result = ["error": "unknown command: \(name)"]
+        }
+        return json(result)
+    }
+
+    private func json(_ object: [String: Any]) -> Data {
+        (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])) ?? Data()
+    }
+
+    // MARK: - selftest
+
+    private func selftest() {
+        let info = json(SysInfo.collect())
+        Log.info("selftest sysinfo: \(String(decoding: info, as: UTF8.self))")
+        let shell = json(Shell.run(command: "uname -a"))
+        Log.info("selftest shell: \(String(decoding: shell, as: UTF8.self))")
+    }
+
+    // MARK: - signals
 
     private func installSignals() {
         for sig in [SIGTERM, SIGINT, SIGHUP] {

@@ -9,6 +9,7 @@ struct Envelope {
         case result = 2
         case heartbeat = 3
         case error = 4
+        case cmd = 5
     }
 
     static let magic = Data("VZP1".utf8)

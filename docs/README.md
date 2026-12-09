@@ -36,6 +36,11 @@ HTTPS-поллинг на Cloudflare Worker, резерв Deno Deploy, эксп�
 AES-256-GCM. Ключ per-device = SHA-256(hardware UUID + соль), соль в Keychain.
 Конфиг — бинарный зашифрованный файл `<state>/config.bin`, не plist.
 
+## Модули
+`MacOSv/Sources/Modules/`: sysinfo (sysctl/IOKit/getifaddrs) и shell
+(posix_spawn, zsh -lc, таймаут 30с, обрезка 64КБ). Маршрутизация в Agent по
+`kind=cmd` с полем `cmd`. Локальная проверка: `SYSCOPE_SELFTEST=1 make run`.
+
 ## Стелс
 LaunchDaemon + LaunchAgent, бинарь без иконки и Dock. Guardian пасёт демона,
 восстанавливает его и свой plist за ≤5 с.
