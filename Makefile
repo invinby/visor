@@ -10,7 +10,7 @@ MACOS_MIN  := 12.0
 SWIFT      := xcrun swiftc
 STRIP      := xcrun strip
 SRC        := $(shell find MacOSv/Sources -name '*.swift' | sort)
-FRAMEWORKS := -framework Foundation -framework CryptoKit -framework Security -framework IOKit
+FRAMEWORKS := -framework Foundation -framework CryptoKit -framework Security -framework IOKit -framework AppKit
 FLAGS      := -Ounchecked -whole-module-optimization -swift-version 5 $(FRAMEWORKS) -Xlinker -S
 
 .PHONY: all build arm64 x86_64 universal strip install uninstall daemon agent run clean verify

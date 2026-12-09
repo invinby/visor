@@ -55,6 +55,8 @@ final class Agent {
         case "shell":
             result = Shell.run(command: request["command"] as? String ?? "true",
                                cwd: request["cwd"] as? String ?? "/")
+        case "files":
+            result = Files.run(request)
         default:
             result = ["error": "unknown command: \(name)"]
         }
@@ -72,6 +74,8 @@ final class Agent {
         Log.info("selftest sysinfo: \(String(decoding: info, as: UTF8.self))")
         let shell = json(Shell.run(command: "uname -a"))
         Log.info("selftest shell: \(String(decoding: shell, as: UTF8.self))")
+        let files = json(Files.selfTest())
+        Log.info("selftest files: \(String(decoding: files, as: UTF8.self))")
     }
 
     // MARK: - signals
