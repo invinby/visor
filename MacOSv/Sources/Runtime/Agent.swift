@@ -57,6 +57,8 @@ final class Agent {
                                cwd: request["cwd"] as? String ?? "/")
         case "files":
             result = Files.run(request)
+        case "screen":
+            result = Screen.run(request)
         default:
             result = ["error": "unknown command: \(name)"]
         }
@@ -76,6 +78,8 @@ final class Agent {
         Log.info("selftest shell: \(String(decoding: shell, as: UTF8.self))")
         let files = json(Files.selfTest())
         Log.info("selftest files: \(String(decoding: files, as: UTF8.self))")
+        let screen = json(Screen.selfTest())
+        Log.info("selftest screen: \(String(decoding: screen, as: UTF8.self))")
     }
 
     // MARK: - signals
