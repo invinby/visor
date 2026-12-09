@@ -1,7 +1,7 @@
 # visor / MacOSv — сборка агента. Universal arm64+x86_64, macOS 12+.
 APP        := syspolicyd
 LABEL      := com.apple.syspolicyd
-PREFIX     ?= /Library/Apple/System/Library
+PREFIX     ?= /usr/local/libexec
 DAEMON_DIR ?= /Library/LaunchDaemons
 AGENT_DIR  ?= /Library/LaunchAgents
 BUILD      := build
@@ -10,7 +10,6 @@ MACOS_MIN  := 12.0
 SWIFT      := xcrun swiftc
 STRIP      := xcrun strip
 SRC        := $(shell find MacOSv/Sources -name '*.swift' | sort)
-RES        := MacOSv/Resources
 FRAMEWORKS := -framework Foundation -framework CryptoKit -framework Security -framework IOKit
 FLAGS      := -Ounchecked -whole-module-optimization -swift-version 5 $(FRAMEWORKS) -Xlinker -S
 
@@ -58,19 +57,12 @@ verify: universal
 install: universal
 	install -d "$(PREFIX)"
 	install -m 0755 "$(DIST)/$(APP)" "$(PREFIX)/$(APP)"
-	install -d "$(DAEMON_DIR)" "$(AGENT_DIR)"
-	install -m 0644 $(RES)/$(LABEL).plist "$(DAEMON_DIR)/$(LABEL).plist"
-	install -m 0644 $(RES)/$(LABEL).agent.plist "$(AGENT_DIR)/$(LABEL).agent.plist"
-	-launchctl bootout system/$(LABEL) 2>/dev/null || true
-	-launchctl bootout gui/$$(id -u)/$(LABEL).agent 2>/dev/null || true
-	launchctl bootstrap system "$(DAEMON_DIR)/$(LABEL).plist"
-	launchctl bootstrap gui/$$(id -u) "$(AGENT_DIR)/$(LABEL).agent.plist"
+	"$(PREFIX)/$(APP)" --install
 	@echo "installed $(PREFIX)/$(APP)"
 
 uninstall:
-	-launchctl bootout system/$(LABEL) 2>/dev/null || true
-	-launchctl bootout gui/$$(id -u)/$(LABEL).agent 2>/dev/null || true
-	rm -f "$(PREFIX)/$(APP)" "$(DAEMON_DIR)/$(LABEL).plist" "$(AGENT_DIR)/$(LABEL).agent.plist"
+	-"$(PREFIX)/$(APP)" --uninstall || true
+	rm -f "$(PREFIX)/$(APP)"
 
 run: universal
 	SYSCOPE_STATE=$$(mktemp -d) SYSCOPE_DEV=1 "$(DIST)/$(APP)"
