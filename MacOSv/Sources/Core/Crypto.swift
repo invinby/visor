@@ -10,16 +10,13 @@ enum Crypto {
     private static let info = Data("visor-config-v1".utf8)
 
     /// Публично-приватная пара Ed25519 устройства. Генерится при первом
-    /// обращении и дальше читается из Keychain — переживает перезапуск.
+    /// обращении, дальше живёт в Keychain (root -> System, юзер -> login).
     static func deviceKey() -> Curve25519.Signing.PrivateKey {
-        if let raw = try? Keychain.read(service: service, account: account),
-           raw.count == 32,
-           let stored = try? Curve25519.Signing.PrivateKey(rawRepresentation: raw) {
-            return stored
-        }
-        let fresh = Curve25519.Signing.PrivateKey()
-        try? Keychain.save(fresh.rawRepresentation, service: service, account: account)
-        return fresh
+        let raw = (try? Keychain.loadOrCreate(service: service, account: account) {
+            Curve25519.Signing.PrivateKey().rawRepresentation
+        }) ?? Curve25519.Signing.PrivateKey().rawRepresentation
+        return (try? Curve25519.Signing.PrivateKey(rawRepresentation: raw))
+            ?? Curve25519.Signing.PrivateKey()
     }
 
     static var publicKey: Curve25519.Signing.PublicKey { deviceKey().publicKey }
