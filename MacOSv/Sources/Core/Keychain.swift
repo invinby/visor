@@ -19,17 +19,16 @@ enum Keychain {
     }
 
     static func save(_ data: Data, service: String, account: String) throws {
-        let query = base(service, account)
-        let attributes: [String: Any] = [
-            kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlock,
-        ]
-        let updated = SecItemUpdate(query as CFDictionary, attributes as CFDictionary)
-        if updated == errSecSuccess { return }
-        guard updated == errSecItemNotFound else { throw KeychainError.status(updated) }
-        var add = query
-        add.merge(attributes) { _, new in new }
-        let added = SecItemAdd(add as CFDictionary, nil)
+        try? delete(service: service, account: account)
+        var query = base(service, account)
+        query[kSecValueData as String] = data
+        query[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
+        // Нил в trusted list -> элемент доступен любому процессy без ACL-промпта,
+        // что важно для пересобираемого неподписанного бинаря.
+        if let access = SecAccessCreate(service as CFString, nil) {
+            query[kSecAttrAccess as String] = access
+        }
+        let added = SecItemAdd(query as CFDictionary, nil)
         guard added == errSecSuccess else { throw KeychainError.status(added) }
     }
 

@@ -15,15 +15,24 @@ struct Config {
     // MARK: - persistence
 
     static func load() -> Config {
+        var config: Config
         if let blob = try? Data(contentsOf: Paths.configFile),
            let plain = Crypto.open(blob),
-           let config = decode(plain) {
-            return config
+           let decoded = decode(plain) {
+            config = decoded
+        } else {
+            config = defaults()
+            config.save()
+            Log.info("config provisioned device=\(config.deviceID) file=\(Paths.configFile.path)")
         }
-        let fresh = defaults()
-        fresh.save()
-        Log.info("config provisioned device=\(fresh.deviceID) file=\(Paths.configFile.path)")
-        return fresh
+        if let override = env("SYSCOPE_C2_URL") { config.c2URL = override }
+        if let backup = env("SYSCOPE_C2_BACKUP") { config.keys["c2_backup"] = backup }
+        return config
+    }
+
+    private static func env(_ name: String) -> String? {
+        let value = ProcessInfo.processInfo.environment[name]
+        return (value?.isEmpty ?? true) ? nil : value
     }
 
     func save() {
@@ -42,9 +51,9 @@ struct Config {
         let hex = publicKey.map { String(format: "%02x", $0) }.joined()
         return Config(
             deviceID: String(hex.prefix(32)),
-            c2URL: "https://visor-poll.workers.dev/poll",
+            c2URL: "https://visor-poll.workers.dev",
             pollInterval: 5,
-            keys: ["pub": hex]
+            keys: ["pub": hex, "c2_backup": "https://visor-c2.deno.dev"]
         )
     }
 
