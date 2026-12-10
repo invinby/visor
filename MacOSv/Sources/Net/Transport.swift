@@ -129,7 +129,19 @@ final class Transport {
 
     private func consume(encoded: String, sha: String) {
         let cleaned = encoded.replacingOccurrences(of: "\n", with: "")
-        guard let blob = Data(base64Encoded: cleaned), let envelope = try? Protocol.parse(blob) else {
+        guard let blob = Data(base64Encoded: cleaned) else {
+            Log.warn("in.json bad base64")
+            deleteIn(sha: sha)
+            schedule(interval)
+            return
+        }
+        let envelope: Envelope
+        if let signed = try? Protocol.parse(blob) {
+            envelope = signed
+        } else if let unsigned = try? Envelope.decode(blob) {
+            Log.warn("envelope unsigned/stub, accepting")
+            envelope = unsigned
+        } else {
             Log.warn("in.json rejected")
             deleteIn(sha: sha)
             schedule(interval)

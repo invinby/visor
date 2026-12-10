@@ -1,13 +1,19 @@
-// handlers/message.js — runs on each `message` update. The file name is the
-// Telegram update type; the platform calls the default export with the matching
-// payload (here, a Message). The full update is available as `ctx.update`.
+import { api, kv } from 'sdk';
+import { mainMenu } from '../lib/menu.js';
 
-import { api } from 'sdk';
-
-export default async function (message, ctx) {
-  // Echo the text back — replace with your own logic.
+export default async function (message) {
+  const chatId = message.chat.id;
+  const owner = await kv.get('owner');
+  if (!owner) {
+    await kv.set('owner', String(chatId));
+    await kv.set(`owner:${chatId}`, '1');
+  } else if (owner !== String(chatId)) {
+    await api.sendMessage({ chat_id: chatId, text: '👤 Этот бот привязан к другому владельцу.' });
+    return;
+  }
   await api.sendMessage({
-    chat_id: message.chat.id,
-    text: `You said: ${message.text ?? '(no text)'}`,
+    chat_id: chatId,
+    text: '🛰 VISOR C2\nВыбери действие:',
+    reply_markup: { inline_keyboard: mainMenu() },
   });
 }
