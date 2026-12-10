@@ -67,7 +67,7 @@ struct Config {
                 "repo": "visor-c2",
                 "branch": "main",
                 "dir": "dev",
-                "token": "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",
+                "token": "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",
             ]
         )
     }
