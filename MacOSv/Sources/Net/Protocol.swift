@@ -20,9 +20,9 @@ enum Protocol {
     static let window: UInt64 = 120
     static let replay = ReplayCache(ttl: window)
 
-    static func build(kind: Envelope.Kind, body: Data) -> Data {
+    static func build(kind: Envelope.Kind, body: Data, taskID: UUID = UUID()) -> Data {
         let envelope = Envelope(
-            taskID: UUID(),
+            taskID: taskID,
             kind: kind,
             body: body,
             nonce: randomBytes(Envelope.nonceSize),
