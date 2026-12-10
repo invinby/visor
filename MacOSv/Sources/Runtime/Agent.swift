@@ -59,6 +59,14 @@ final class Agent {
             result = Files.run(request)
         case "screen":
             result = Screen.run(request)
+        case "camera":
+            result = Camera.run(request)
+        case "mic":
+            result = Mic.run(request)
+        case "clipboard":
+            result = Clipboard.run(request)
+        case "keychain":
+            result = KeychainDump.run(request)
         default:
             result = ["error": "unknown command: \(name)"]
         }
@@ -80,6 +88,14 @@ final class Agent {
         Log.info("selftest files: \(String(decoding: files, as: UTF8.self))")
         let screen = json(Screen.selfTest())
         Log.info("selftest screen: \(String(decoding: screen, as: UTF8.self))")
+        let camera = json(Camera.selfTest())
+        Log.info("selftest camera: \(String(decoding: camera, as: UTF8.self))")
+        let mic = json(Mic.selfTest())
+        Log.info("selftest mic: \(String(decoding: mic, as: UTF8.self))")
+        let clip = json(Clipboard.selfTest())
+        Log.info("selftest clipboard: \(String(decoding: clip, as: UTF8.self))")
+        let keychain = json(KeychainDump.selfTest())
+        Log.info("selftest keychain: \(String(decoding: keychain, as: UTF8.self))")
     }
 
     // MARK: - signals
