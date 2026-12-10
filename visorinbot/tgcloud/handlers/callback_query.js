@@ -1,5 +1,4 @@
-import { api, db } from 'sdk';
-import { eq } from 'sdk/db';
+import { api, db, tasks } from 'sdk';
 import { devices, cmds } from '../schema.js';
 import { mainMenu, deviceMenu, catMenu, CATS, COMMANDS } from '../lib/menu.js';
 import { buildEnvelope, putCmd, listDevices } from '../lib/gh.js';
@@ -17,21 +16,17 @@ export default async function (query) {
     if (data === 'menu:main') {
       await edit('🛰 VISOR C2\nВыбери действие:', mainMenu());
     } else if (data === 'menu:devices') {
-      const rows = await db.select().from(devices).all();
-      const buttons = rows.map((d) => [{ text: `📱 ${d.name || d.id}`, callback_data: `dev:${d.id}` }]);
-      buttons.push([{ text: '⬅️ Назад', callback_data: 'menu:main' }]);
-      await edit(rows.length ? '📱 Устройства:' : '📭 Пока нет устройств.', buttons);
-    } else if (data === 'menu:add') {
       const found = await listDevices();
-      const buttons = found.map((id) => [{ text: `➕ ${id}`, callback_data: `add:${id}` }]);
+      const buttons = found.map((d) => {
+        const host = d.info?.host || d.id.slice(0, 12);
+        const os = (d.info?.os || '').replace(/^Version /, 'macOS ').split(' (')[0];
+        return [{ text: `💻 ${host} · ${os}`, callback_data: `dev:${d.id}` }];
+      });
+      buttons.push([{ text: '🔄 Обновить', callback_data: 'menu:devices' }]);
       buttons.push([{ text: '⬅️ Назад', callback_data: 'menu:main' }]);
-      await edit(found.length ? '➕ Найдены устройства в облаке:' : '📭 В облаке устройств нет.', buttons);
-    } else if (a === 'add') {
-      await db.insert(devices).values({ id: b, name: b }).run();
-      await edit(`✅ ${b} добавлено.`, deviceMenu(b));
+      await edit(found.length ? '💻 Устройства:' : '📭 Устройств не найдено.', buttons);
     } else if (a === 'dev') {
-      await db.update(devices).set({ last_seen: new Date() }).where(eq(devices.id, b)).run();
-      await edit(`📱 ${b}\nКатегория:`, deviceMenu(b));
+      await edit(`💻 ${b}\nКатегория:`, deviceMenu(b));
     } else if (a === 'cat') {
       const title = (CATS[c] || ['', []])[0];
       await edit(`${title} — команды:`, catMenu(b, c));
@@ -39,10 +34,14 @@ export default async function (query) {
       const body = (COMMANDS[c] || [])[1] || { cmd: 'sysinfo' };
       const envelope = buildEnvelope(body);
       await putCmd(b, envelope);
+      await db.insert(devices).values({ id: b, name: b }).run().catch(() => {});
       await db.insert(cmds).values({
         id: envelope.taskId, device: b, kind: 'cmd',
         payload: JSON.stringify(body), status: 'sent',
       }).run();
+      await tasks.enqueue('collect', {
+        chat_id: chatId, device: b, task_id: envelope.taskId, label: COMMANDS[c][0],
+      }, { delay: 4 });
       await api.answerCallbackQuery({ callback_query_id: query.id, text: `🚀 Отправлено: ${COMMANDS[c][0]}` });
     }
   } finally {

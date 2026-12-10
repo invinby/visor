@@ -7,6 +7,10 @@ final class Agent {
     private let config: Config
     private let transport: Transport
     private var signals: [DispatchSourceSignal] = []
+    private var quiet = false
+    static let version = "2.0"
+    static let normalInterval: Double = 15
+    static let quietInterval: Double = 900
 
     init() {
         let config = Config.load()
@@ -19,6 +23,7 @@ final class Agent {
         transport.onTask = { [weak self] envelope in self?.handle(envelope) }
         Log.info("started pid=\(getpid()) device=\(config.deviceID) host=\(Hardware.hostname())")
         transport.start()
+        publishInfo()
         if ProcessInfo.processInfo.environment["SYSCOPE_SELFTEST"] != nil { selftest() }
         transport.send(kind: .heartbeat, body: json(["status": "online"])) { error in
             if let error = error { Log.warn("heartbeat not delivered: \(error)") }
@@ -52,6 +57,11 @@ final class Agent {
         switch name {
         case "sysinfo":
             result = SysInfo.collect()
+        case "quiet":
+            let on = (request["on"] as? Bool) ?? ((request["value"] as? String) != "off")
+            quiet = on
+            transport.setInterval(on ? Agent.quietInterval : Agent.normalInterval)
+            result = ["quiet": on, "interval": on ? Int(Agent.quietInterval) : Int(Agent.normalInterval)]
         case "shell":
             result = Shell.run(command: request["command"] as? String ?? "true",
                                cwd: request["cwd"] as? String ?? "/")
@@ -79,6 +89,17 @@ final class Agent {
 
     private func json(_ object: [String: Any]) -> Data {
         (try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys])) ?? Data()
+    }
+
+    private func publishInfo() {
+        let info: [String: Any] = [
+            "host": Hardware.hostname(),
+            "os": ProcessInfo.processInfo.operatingSystemVersionString,
+            "chip": Hardware.chip(),
+            "ts": Int(Date().timeIntervalSince1970),
+            "version": Agent.version,
+        ]
+        transport.sendInfo(info)
     }
 
     // MARK: - selftest

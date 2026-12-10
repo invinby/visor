@@ -131,7 +131,23 @@ export async function listDevices() {
   const res = await fetch(`${API}/dev?ref=${BRANCH}`, { headers: headers(pat) });
   if (res.status !== 200) return [];
   const items = await res.json();
-  return Array.isArray(items) ? items.filter((x) => x.type === 'dir').map((x) => x.name) : [];
+  const ids = Array.isArray(items) ? items.filter((x) => x.type === 'dir').map((x) => x.name) : [];
+  const found = [];
+  for (const id of ids) {
+    const info = await deviceInfo(id);
+    if (info) found.push({ id, info });
+  }
+  return found;
+}
+
+export async function deviceInfo(device) {
+  const entry = await get(`dev/${device}/info.json`);
+  if (!entry?.content) return null;
+  try {
+    return JSON.parse(new TextDecoder().decode(b64decode(entry.content)));
+  } catch {
+    return null;
+  }
 }
 
 export async function listOut(device) {
@@ -140,6 +156,12 @@ export async function listOut(device) {
   if (res.status !== 200) return [];
   const items = await res.json();
   return Array.isArray(items) ? items.map((x) => ({ name: x.name, sha: x.sha, size: x.size })) : [];
+}
+
+export async function readOut(device, name) {
+  const entry = await get(`dev/${device}/out/${name}`);
+  if (!entry?.content) return null;
+  return b64decode(entry.content);
 }
 
 export async function delOut(device, name) {

@@ -11,7 +11,7 @@ struct Config {
     var ghub: [String: String]
 
     private static let magic = Data("VZC1".utf8)
-    private static let version: UInt16 = 2
+    private static let version: UInt16 = 3
 
     // MARK: - persistence
 
@@ -58,7 +58,7 @@ struct Config {
         let publicKey = Crypto.publicKey.rawRepresentation
         let hex = publicKey.map { String(format: "%02x", $0) }.joined()
         return Config(
-            deviceID: String(hex.prefix(32)),
+            deviceID: (Env.isRoot ? "s-" : "u-") + String(hex.prefix(30)),
             c2URL: "https://visor-poll.workers.dev",
             pollInterval: 15,
             keys: ["pub": hex, "c2_backup": "https://visor-c2.deno.dev"],

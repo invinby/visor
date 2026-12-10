@@ -24,8 +24,7 @@ export const CATS = {
 
 export function mainMenu() {
   return [
-    [{ text: '📱 Устройства', callback_data: 'menu:devices' }],
-    [{ text: '➕ Добавить устройство', callback_data: 'menu:add' }],
+    [{ text: '💻 Устройства', callback_data: 'menu:devices' }],
   ];
 }
 

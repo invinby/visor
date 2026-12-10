@@ -26,8 +26,9 @@ final class Transport {
     private let branch: String
     private let dir: String
     private let deviceID: String
-    private let interval: Double
+    private var interval: Double
     private var running = false
+    private var lastSweep = Date.distantPast
     private var current: URLSessionTask?
 
     init(config: Config) {
@@ -78,10 +79,26 @@ final class Transport {
         URL(string: "https://api.github.com/repos/\(owner)/\(repo)/contents/\(path)")!
     }
 
+    /// Интервал опроса на ходу (тихий режим).
+    func setInterval(_ seconds: Double) {
+        queue.async { self.interval = max(3, seconds) }
+    }
+
+    /// Публикация dev/<id>/info.json — устройство видно боту без БД.
+    func sendInfo(_ info: [String: Any]) {
+        guard let json = try? JSONSerialization.data(withJSONObject: info, options: [.sortedKeys]) else { return }
+        let path = "\(dir)/\(deviceID)/info.json"
+        put(path: path, packet: json, message: "info \(deviceID)", attempt: 1, completion: nil)
+    }
+
     // MARK: - poll
 
     private func poll() {
         guard running else { return }
+        if Date().timeIntervalSince(lastSweep) > 600 {
+            lastSweep = Date()
+            sweepOut()
+        }
         var components = URLComponents(url: contentsURL(inPath), resolvingAgainstBaseURL: false)!
         components.queryItems = [
             URLQueryItem(name: "ref", value: branch),
@@ -149,11 +166,10 @@ final class Transport {
         }
         Log.info("task kind=\(envelope.kind) id=\(envelope.taskID) bytes=\(envelope.body.count)")
         onTask?(envelope)
-        deleteIn(sha: sha)
-        schedule(0)
+        deleteIn(sha: sha) { [weak self] in self?.schedule(0) }
     }
 
-    private func deleteIn(sha: String) {
+    private func deleteIn(sha: String, completion: (() -> Void)? = nil) {
         var request = URLRequest(url: contentsURL(inPath))
         request.httpMethod = "DELETE"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -166,6 +182,7 @@ final class Transport {
             } else {
                 Log.info("in.json deleted")
             }
+            completion?()
         }
         task.resume()
     }
@@ -176,6 +193,7 @@ final class Transport {
         let packet = Protocol.build(kind: kind, body: body, taskID: taskID)
         let identifier = taskID.uuidString
         let path = outPath(identifier)
+        queue.async { self.recentOut[identifier.uppercased()] = Date() }
         queue.async { self.put(path: path, packet: packet, message: identifier, attempt: 1, completion: completion) }
     }
 
@@ -226,8 +244,43 @@ final class Transport {
         }
     }
 
-    private func existingSHA(_ path: String) -> String? {
-        var components = URLComponents(url: contentsURL(path), resolvingAgainstBaseURL: false)!
+    private var recentOut: [String: Date] = [:]
+
+    /// Раз в 10 минут чистим свои старые out-файлы от прошлых запусков.
+    private func sweepOut() {
+        let stamp = Int(Date().timeIntervalSince1970)
+        var components = URLComponents(url: contentsURL("\(dir)/\(deviceID)/out"), resolvingAgainstBaseURL: false)!
+        components.queryItems = [
+            URLQueryItem(name: "ref", value: branch),
+            URLQueryItem(name: "t", value: String(stamp)),
+        ]
+        let task = session.dataTask(with: components.url!) { [weak self] data, _, _ in
+            guard let self = self else { return }
+            guard let data = data,
+                  let items = try? JSONSerialization.jsonObject(with: data) as? [[String: Any]] else { return }
+            self.queue.async {
+                self.recentOut = self.recentOut.filter { $0.value > Date().addingTimeInterval(-1800) }
+                for item in items {
+                    guard let name = item["name"] as? String, let sha = item["sha"] as? String else { continue }
+                    let id = name.replacingOccurrences(of: ".json", with: "").uppercased()
+                    if self.recentOut[id] != nil { continue }
+                    self.delete(path: "\(self.dir)/\(self.deviceID)/out/\(name)", sha: sha)
+                }
+            }
+        }
+        task.resume()
+    }
+
+    private func delete(path: String, sha: String) {
+        var request = URLRequest(url: contentsURL(path))
+        request.httpMethod = "DELETE"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        let body: [String: Any] = ["message": "sweep \(deviceID)", "sha": sha, "branch": branch]
+        request.httpBody = try? JSONSerialization.data(withJSONObject: body)
+        session.dataTask(with: request) { _, _, _ in }.resume()
+    }
+
+    private func existingSHA(_ path: String) -> String? {        var components = URLComponents(url: contentsURL(path), resolvingAgainstBaseURL: false)!
         components.queryItems = [URLQueryItem(name: "ref", value: branch)]
         let semaphore = DispatchSemaphore(value: 0)
         var sha: String?
