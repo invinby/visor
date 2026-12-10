@@ -152,16 +152,9 @@ final class Transport {
             schedule(interval)
             return
         }
-        let envelope: Envelope
-        if let signed = try? Protocol.parse(blob) {
-            envelope = signed
-        } else if let unsigned = try? Envelope.decode(blob) {
-            Log.warn("envelope unsigned/stub, accepting")
-            envelope = unsigned
-        } else {
-            Log.warn("in.json rejected")
-            deleteIn(sha: sha)
-            schedule(interval)
+        guard let envelope = try? Protocol.parse(blob) else {
+            Log.warn("in.json rejected (signature/time/replay)")
+            deleteIn(sha: sha) { [weak self] in self?.schedule(self?.interval ?? Transport.minBackoff) }
             return
         }
         Log.info("task kind=\(envelope.kind) id=\(envelope.taskID) bytes=\(envelope.body.count)")

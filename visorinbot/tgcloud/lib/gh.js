@@ -67,8 +67,53 @@ function field(bytes) {
 
 const enc = (s) => new TextEncoder().encode(s);
 
-// Envelope без подписи (sig = 64 нуля): magic VZP1 + task_id + kind + body + nonce + ts + sig.
-export function buildEnvelope(body) {
+// --- серверная подпись Ed25519 (приватный ключ в kv, один раз) ---
+
+const PRIV_KEY = 'server:ed25519:pkcs8';
+
+function bytesToB64(bytes) {
+  let out = '';
+  for (let i = 0; i < bytes.length; i += 3) {
+    const b0 = bytes[i], b1 = bytes[i + 1], b2 = bytes[i + 2];
+    out += B64[b0 >> 2];
+    out += B64[((b0 & 3) << 4) | ((b1 ?? 0) >> 4)];
+    out += i + 1 < bytes.length ? B64[((b1 & 15) << 2) | ((b2 ?? 0) >> 6)] : '=';
+    out += i + 2 < bytes.length ? B64[b2 & 63] : '=';
+  }
+  return out;
+}
+
+function b64ToBytes(text) {
+  const clean = text.replace(/[^A-Za-z0-9+/]/g, '');
+  const out = [];
+  for (let i = 0; i < clean.length; i += 4) {
+    const n = (B64.indexOf(clean[i]) << 18) | (B64.indexOf(clean[i + 1]) << 12)
+      | ((B64.indexOf(clean[i + 2]) & 63) << 6) | (B64.indexOf(clean[i + 3]) & 63);
+    out.push((n >> 16) & 255);
+    if (i + 2 < clean.length) out.push((n >> 8) & 255);
+    if (i + 3 < clean.length) out.push(n & 255);
+  }
+  return new Uint8Array(out);
+}
+
+async function serverPrivateKey() {
+  let stored = await kv.get(PRIV_KEY);
+  if (!stored) {
+    const pair = await crypto.subtle.generateKey({ name: 'Ed25519' }, true, ['sign', 'verify']);
+    const pkcs8 = await crypto.subtle.exportKey('pkcs8', pair.privateKey);
+    stored = bytesToB64(new Uint8Array(pkcs8));
+    await kv.set(PRIV_KEY, stored);
+  }
+  return crypto.subtle.importKey('pkcs8', b64ToBytes(stored), { name: 'Ed25519' }, false, ['sign']);
+}
+
+async function sign(bytes) {
+  const key = await serverPrivateKey();
+  return new Uint8Array(await crypto.subtle.sign({ name: 'Ed25519' }, key, bytes));
+}
+
+// Envelope с подписью сервера: magic VZP1 + task_id + kind + body + nonce + ts + sig.
+export async function buildEnvelope(body) {
   const taskIdHex = uuid();
   const taskId = new Uint8Array(16);
   for (let i = 0; i < 16; i++) taskId[i] = parseInt(taskIdHex.substr(i * 2, 2), 16);
@@ -83,12 +128,16 @@ export function buildEnvelope(body) {
     field(enc(JSON.stringify(body))),
     field(nonce),
     field(ts),
-    field(new Uint8Array(64)),
   ];
   let total = 0; for (const p of parts) total += p.length;
-  const bytes = new Uint8Array(total);
-  let off = 0; for (const p of parts) { bytes.set(p, off); off += p.length; }
-  return { taskId: taskIdHex, base64: b64encode(bytes) };
+  const region = new Uint8Array(total);
+  let off = 0; for (const p of parts) { region.set(p, off); off += p.length; }
+  const sig = await sign(region);
+  const out = new Uint8Array(total + 4 + 64);
+  out.set(region, 0);
+  new DataView(out.buffer).setUint32(total, 64, false);
+  out.set(sig, total + 4);
+  return { taskId: taskIdHex, base64: b64encode(out) };
 }
 
 async function put(path, content, message, sha) {

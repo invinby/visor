@@ -32,7 +32,7 @@ export default async function (query) {
       await edit(`${title} — команды:`, catMenu(b, c));
     } else if (a === 'run') {
       const body = (COMMANDS[c] || [])[1] || { cmd: 'sysinfo' };
-      const envelope = buildEnvelope(body);
+      const envelope = await buildEnvelope(body);
       await putCmd(b, envelope);
       await db.insert(devices).values({ id: b, name: b }).run().catch(() => {});
       await db.insert(cmds).values({

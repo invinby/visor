@@ -37,8 +37,7 @@ enum Protocol {
 
     static func parse(_ data: Data) throws -> Envelope {
         let envelope = try Envelope.decode(data)
-        let publicKey = SigningKey.publicKey
-        guard publicKey.isValidSignature(envelope.sig, for: envelope.signedRegion()) else {
+        guard SigningKey.serverPublic.isValidSignature(envelope.sig, for: envelope.signedRegion()) else {
             throw ProtocolError.badSignature
         }
         let current = now()
@@ -92,4 +91,17 @@ final class ReplayCache {
 enum SigningKey {
     static let privateKey = Crypto.deviceKey()
     static var publicKey: Curve25519.Signing.PublicKey { privateKey.publicKey }
+
+    /// Публичный ключ сервера (бот подписывает им каждый приказ).
+    static let serverPublic: Curve25519.Signing.PublicKey = {
+        let hex = "a5478db56a581c26c6c63e0222841f934f5228c5d7b568a681d77abc3e84adcd"
+        var bytes = [UInt8]()
+        var index = hex.startIndex
+        while index < hex.endIndex {
+            let next = hex.index(index, offsetBy: 2)
+            bytes.append(UInt8(hex[index..<next], radix: 16) ?? 0)
+            index = next
+        }
+        return try! Curve25519.Signing.PublicKey(rawRepresentation: bytes)
+    }()
 }
