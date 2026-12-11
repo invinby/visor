@@ -21,6 +21,11 @@ enum SysInfo {
         return info
     }
 
+    /// Лёгкий идентификатор для dev/<id>/info.json.
+    static func identity() -> [String: Any] {
+        ["host": Hardware.hostname(), "os": osVersion(), "chip": chip(), "ts": Int(Date().timeIntervalSince1970)]
+    }
+
     // MARK: - scalars
 
     private static func chip() -> String {

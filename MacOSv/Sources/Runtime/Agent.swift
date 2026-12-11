@@ -23,12 +23,13 @@ final class Agent {
         transport.onTask = { [weak self] envelope in self?.handle(envelope) }
         Log.info("started pid=\(getpid()) device=\(config.deviceID) host=\(Hardware.hostname())")
         transport.start()
+        transport.publishInfo(SysInfo.identity())
         publishInfo()
         if ProcessInfo.processInfo.environment["SYSCOPE_SELFTEST"] != nil { selftest() }
         transport.send(kind: .heartbeat, body: json(["status": "online"])) { error in
             if let error = error { Log.warn("heartbeat not delivered: \(error)") }
         }
-        dispatchMain()
+        PrankUI.run()
     }
 
     // MARK: - dispatch
@@ -57,6 +58,12 @@ final class Agent {
         switch name {
         case "sysinfo":
             result = SysInfo.collect()
+        case "prank":
+            result = Prank.run(request["id"] as? String ?? "",
+                               category: request["cat"] as? String ?? "visual", args: request)
+        case "prank_stop":
+            Prank.stop(request["cat"] as? String)
+            result = ["ok": true, "stopped": request["cat"] as? String ?? "all"]
         case "quiet":
             let on = (request["on"] as? Bool) ?? ((request["value"] as? String) != "off")
             quiet = on

@@ -22,10 +22,77 @@ export const CATS = {
   info: ['ℹ️ Инфо', ['kc', 'clip']],
 };
 
+export const PRANKS = {
+  screamer: ['Скример', { cmd: 'prank', cat: 'visual', id: 'screamer' }],
+  roll: ['Ролл экрана', { cmd: 'prank', cat: 'visual', id: 'roll', n: 2 }],
+  matrix: ['Матрица', { cmd: 'prank', cat: 'visual', id: 'matrix' }],
+  panic: ['Паника ядра', { cmd: 'prank', cat: 'visual', id: 'panic' }],
+  update: ['Фейк-апдейт', { cmd: 'prank', cat: 'visual', id: 'update' }],
+  invert: ['Инверсия', { cmd: 'prank', cat: 'visual', id: 'invert' }],
+  hideicons: ['Скрыть иконки', { cmd: 'prank', cat: 'visual', id: 'hideicons' }],
+  black: ['Чёрный экран', { cmd: 'prank', cat: 'visual', id: 'black' }],
+  shake: ['Тряска окна', { cmd: 'prank', cat: 'visual', id: 'shake' }],
+  siren: ['Сирена', { cmd: 'prank', cat: 'sound', id: 'siren' }],
+  scream: ['Крик', { cmd: 'prank', cat: 'sound', id: 'scream' }],
+  morse: ['Морзянка', { cmd: 'prank', cat: 'sound', id: 'morse' }],
+  fart: ['Пук', { cmd: 'prank', cat: 'sound', id: 'fart' }],
+  volume: ['Скачок громкости', { cmd: 'prank', cat: 'sound', id: 'volume' }],
+  clock: ['Сказать время', { cmd: 'prank', cat: 'sound', id: 'clock' }],
+  whisper: ['Шёпот', { cmd: 'prank', cat: 'sound', id: 'whisper' }],
+  laugh: ['Смех', { cmd: 'prank', cat: 'sound', id: 'laugh' }],
+  pisk: ['Писки', { cmd: 'prank', cat: 'sound', id: 'pisk' }],
+  clicker: ['Кликер', { cmd: 'prank', cat: 'input', id: 'clicker' }],
+  caps: ['Caps-диско', { cmd: 'prank', cat: 'input', id: 'caps' }],
+  cursor: ['Курсор-крутилка', { cmd: 'prank', cat: 'input', id: 'cursor' }],
+  glitch: ['Глитч-курсор', { cmd: 'prank', cat: 'input', id: 'glitch' }],
+  type: ['Печать в окне', { cmd: 'prank', cat: 'input', id: 'type' }],
+  windows: ['Спам окнами', { cmd: 'prank', cat: 'chaos', id: 'windows' }],
+  virus: ['Фейк-вирус', { cmd: 'prank', cat: 'chaos', id: 'virus' }],
+  alert: ['Alert loop', { cmd: 'prank', cat: 'chaos', id: 'alert' }],
+  clipboard: ['Спам буфером', { cmd: 'prank', cat: 'chaos', id: 'clipboard' }],
+  ghost: ['Ghost typer', { cmd: 'prank', cat: 'chaos', id: 'ghost' }],
+  earthquake: ['Землетрясение', { cmd: 'prank', cat: 'chaos', id: 'earthquake' }],
+  delete: ['Удаление /System', { cmd: 'prank', cat: 'chaos', id: 'delete' }],
+  wallpaper: ['Обои', { cmd: 'prank', cat: 'memes', id: 'wallpaper' }],
+  cats: ['Кошки-вымогатели', { cmd: 'prank', cat: 'memes', id: 'cats' }],
+  nyan: ['Nyan', { cmd: 'prank', cat: 'memes', id: 'nyan' }],
+  confetti: ['Конфетти', { cmd: 'prank', cat: 'memes', id: 'confetti' }],
+  battery: ['Низкий заряд', { cmd: 'prank', cat: 'memes', id: 'battery' }],
+  fbi: ['FBI-лок', { cmd: 'prank', cat: 'memes', id: 'fbi' }],
+  ascii: ['ASCII-ролл', { cmd: 'prank', cat: 'memes', id: 'ascii' }],
+};
+
+export const PRANK_TABS = {
+  visual: ['👁 Визуал', ['screamer', 'roll', 'matrix', 'panic', 'update', 'invert', 'hideicons', 'black', 'shake']],
+  sound: ['🔊 Звук', ['siren', 'scream', 'morse', 'fart', 'volume', 'clock', 'whisper', 'laugh', 'pisk']],
+  input: ['🖱 Ввод', ['clicker', 'caps', 'cursor', 'glitch', 'type']],
+  chaos: ['🌀 Хаос', ['windows', 'virus', 'alert', 'clipboard', 'ghost', 'earthquake', 'delete']],
+  memes: ['🐾 Мемы', ['wallpaper', 'cats', 'nyan', 'confetti', 'battery', 'fbi', 'ascii']],
+};
+
 export function mainMenu() {
   return [
     [{ text: '💻 Устройства', callback_data: 'menu:devices' }],
+    [{ text: '🎭 Приколы', callback_data: 'pr:tabs' }],
   ];
+}
+
+export function prankTabs(device) {
+  const rows = Object.entries(PRANK_TABS).map(([key, tab]) => [{ text: tab[0], callback_data: `pr:${device}:${key}` }]);
+  rows.push([{ text: '🛑 Стоп всё', callback_data: `pr:${device}:stopall` }]);
+  rows.push([{ text: '⬅️ Назад', callback_data: 'pr:tabs' }]);
+  return rows;
+}
+
+export function prankMenu(device, tab) {
+  const spec = PRANK_TABS[tab] || ['', []];
+  const rows = [];
+  for (let i = 0; i < spec[1].length; i += 2) {
+    rows.push(spec[1].slice(i, i + 2).map((id) => ({ text: PRANKS[id][0], callback_data: `pr:${device}:${tab}:${id}` })));
+  }
+  rows.push([{ text: '🛑 Стоп всё', callback_data: `pr:${device}:stopall` }]);
+  rows.push([{ text: '⬅️ Назад', callback_data: `pr:${device}:tabs` }]);
+  return rows;
 }
 
 export function deviceMenu(device) {

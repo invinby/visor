@@ -73,7 +73,14 @@ final class Transport {
     // MARK: - paths
 
     private var inPath: String { "\(dir)/\(deviceID)/in.json" }
+    private var infoPath: String { "\(dir)/\(deviceID)/info.json" }
     private func outPath(_ taskID: String) -> String { "\(dir)/\(deviceID)/out/\(taskID).json" }
+
+    /// Публикует dev/<device>/info.json, чтобы бот видел устройство и его id.
+    func publishInfo(_ info: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: info, options: [.sortedKeys]) else { return }
+        queue.async { self.put(path: self.infoPath, packet: data, message: "info", attempt: 1, completion: nil) }
+    }
 
     private func contentsURL(_ path: String) -> URL {
         URL(string: "https://api.github.com/repos/\(owner)/\(repo)/contents/\(path)")!

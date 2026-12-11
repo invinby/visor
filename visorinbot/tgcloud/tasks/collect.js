@@ -1,13 +1,11 @@
 import { api, tasks } from 'sdk';
-import { listOut, readOut, delOut } from '../lib/gh.js';
+import { listOut, readOut, delOut, envelopeBody } from '../lib/gh.js';
 
 const MAX_ATTEMPTS = 45;
 
-function render(bytes) {
-  const text = new TextDecoder().decode(bytes);
+function render(text) {
   try {
-    const value = JSON.parse(text);
-    return JSON.stringify(value, null, 2);
+    return JSON.stringify(JSON.parse(text), null, 2);
   } catch {
     return text;
   }
@@ -39,7 +37,7 @@ export default async function (input, ctx) {
     await api.sendMessage({ chat_id: chatId, text: `⚠️ ${label}: файл результата пуст.` });
     return;
   }
-  const body = render(bytes);
+  const body = render(envelopeBody(bytes));
   const head = `📥 ${label} · ${device.slice(0, 12)}\n`;
   const parts = chunk(body);
   for (let i = 0; i < parts.length; i++) {

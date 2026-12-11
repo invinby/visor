@@ -213,6 +213,36 @@ export async function readOut(device, name) {
   return b64decode(entry.content);
 }
 
+// Ждём dev/<device>/out/<taskId>.json до timeoutMs. Отдаём байты envelope или null.
+export async function awaitOut(device, taskId, timeoutMs = 60000) {
+  const pat = await token();
+  const start = Date.now();
+  while (Date.now() - start < timeoutMs) {
+    const res = await fetch(`${API}/dev/${device}/out/${taskId}.json?ref=${BRANCH}&t=${Date.now()}`, { headers: headers(pat) });
+    if (res.status === 200) {
+      const entry = await res.json();
+      return b64decode(entry.content);
+    }
+    if (res.status === 403 || res.status === 429) break;
+  }
+  return null;
+}
+
+// Достаёт body из Envelope: magic VZP1 + task_id + kind + body + nonce + ts + sig.
+export function envelopeBody(bytes) {
+  let offset = 4;
+  const nextField = () => {
+    const length = new DataView(bytes.buffer, bytes.byteOffset + offset, 4).getUint32(0, false);
+    offset += 4;
+    const field = bytes.slice(offset, offset + length);
+    offset += length;
+    return field;
+  };
+  nextField();
+  nextField();
+  return new TextDecoder().decode(nextField());
+}
+
 export async function delOut(device, name) {
   const info = await get(`dev/${device}/out/${name}`);
   if (!info?.sha) return 0;
