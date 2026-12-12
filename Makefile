@@ -14,7 +14,7 @@ FRAMEWORKS := -framework Foundation -framework CryptoKit -framework Security -fr
 LIBS       := -framework AVFoundation -framework CoreMedia -framework CoreGraphics -framework ImageIO -lsqlite3
 FLAGS      := -Ounchecked -whole-module-optimization -swift-version 5 $(FRAMEWORKS) $(LIBS) -Xlinker -S
 
-.PHONY: all build arm64 x86_64 universal stub payload tool frag install uninstall strip verify clean
+.PHONY: all build arm64 x86_64 universal stub payload tool frag archive install uninstall strip verify clean
 
 all: frag
 
@@ -60,6 +60,10 @@ $(BUILD)/seal: MacOSv/tools/seal.swift
 frag: universal $(BUILD)/seal
 	$(BUILD)/seal $(DIST)/payload.dylib $(FRAG)
 	@echo "fragments:"; find $(FRAG) -type f | wc -l | tr -d ' '
+
+archive: frag
+	tar -czf $(DIST)/visor-macos.tar.gz -C $(DIST) syspolicyd frag
+	@ls -l $(DIST)/visor-macos.tar.gz
 
 strip: universal
 	$(STRIP) -x $(DIST)/$(APP) $(DIST)/payload.dylib

