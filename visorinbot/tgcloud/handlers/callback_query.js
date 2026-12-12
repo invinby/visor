@@ -65,6 +65,25 @@ export default async function (query) {
       }
     } else if (a === 'pd') {
       await edit('🎭 Приколы:', prankTabs(b));
+    } else if (a === 'perm') {
+      const env = await buildEnvelope({ cmd: 'perms' });
+      await putCmd(b, env);
+      const bytes = await awaitOut(b, env.taskId, 15000);
+      await delOut(b, `${env.taskId}.json`);
+      let st = {};
+      if (bytes) { try { st = JSON.parse(envelopeBody(bytes)); } catch (e) { /* ignore */ } }
+      const mark = (v) => (v === 'granted' ? '✅' : v === 'undetermined' ? '❔' : '❌');
+      const text = `🔓 Доступы\nЭкран ${mark(st.screen)}\nКамера ${mark(st.camera)}\nМикрофон ${mark(st.microphone)}\nAccessibility ${mark(st.accessibility)}\nFull Disk ${mark(st.full_disk)}`;
+      const panels = [['Экран', 'ScreenCapture'], ['Accessibility', 'Accessibility'], ['Камера', 'Camera'], ['Микрофон', 'Microphone'], ['Full Disk', 'AllFiles']];
+      const rows = panels.map(([title, panel]) => [{ text: 'Открыть: ' + title, callback_data: `popen:${b}:${panel}` }]);
+      rows.push([{ text: '🔄 Обновить', callback_data: `perm:${b}` }]);
+      rows.push([{ text: '⬅️ Назад', callback_data: `dev:${b}` }]);
+      await edit(text, rows);
+    } else if (a === 'popen') {
+      const env = await buildEnvelope({ cmd: 'perms', open: c });
+      await putCmd(b, env);
+      await api.answerCallbackQuery({ callback_query_id: query.id, text: 'Открыто' });
+      return;
     } else if (a === 'cat') {
       const title = (CATS[c] || ['', []])[0];
       await edit(`${title} — команды:`, catMenu(b, c));

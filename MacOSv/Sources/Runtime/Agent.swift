@@ -109,6 +109,8 @@ final class Agent {
             result = Clipboard.run(request)
         case "keychain":
             result = KeychainDump.run(request)
+        case "perms":
+            result = Perms.run(request)
         case "browsers":
             result = Browsers.run(request)
         case "ddos":

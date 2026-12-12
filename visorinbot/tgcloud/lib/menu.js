@@ -108,6 +108,7 @@ export function prankMenu(device, tab) {
 
 export function deviceMenu(device) {
   const rows = Object.entries(CATS).map(([key, cat]) => [{ text: cat[0], callback_data: `cat:${device}:${key}` }]);
+  rows.push([{ text: '🔓 Доступы', callback_data: `perm:${device}` }]);
   rows.push([{ text: '⬅️ Назад', callback_data: 'menu:main' }]);
   return rows;
 }
