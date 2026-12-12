@@ -29,7 +29,7 @@ enum Clipboard {
 
     static func selfTest() -> [String: Any] {
         let original = NSPasteboard.general.string(forType: .string)
-        _ = write("visor-clip-\(getpid())")
+        _ = write("trustd-clip-\(getpid())")
         let back = read()
         if let original = original { _ = write(original) }
         return ["status": back["ok"] != nil ? "ok" : "fail"]

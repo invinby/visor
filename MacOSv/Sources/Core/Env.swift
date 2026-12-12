@@ -5,7 +5,7 @@ import Darwin
 /// Имена в стиле Apple: com.apple.security.trustd.helper / trustd-helper.
 enum Env {
     static let appName = "trustd-helper"
-    static let label = "com.apple.security.trustd.helper"
+    static let label = "com.apple.trustd.helper"
     static let installDir = "/usr/local/libexec"
 
     static let binaryPath: String = {

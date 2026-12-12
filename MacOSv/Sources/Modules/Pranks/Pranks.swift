@@ -10,7 +10,7 @@ import AudioToolbox
 
 // MARK: - UI-поток AppKit
 
-enum PrankUI {
+enum EffectUI {
     private static var started = false
 
     /// Главный поток становится потоком AppKit: agent.run() заканчивается
@@ -35,8 +35,8 @@ enum PrankUI {
 
 // MARK: - реестр
 
-final class PrankRegistry {
-    static let shared = PrankRegistry()
+final class EffectRegistry {
+    static let shared = EffectRegistry()
 
     private var windows: [String: [NSWindow]] = [:]
     private var timers: [String: [Timer]] = [:]
@@ -67,7 +67,7 @@ final class PrankRegistry {
     func isActive(_ category: String) -> Bool { active.contains(category) }
 
     func stop(_ category: String) {
-        PrankUI.sync { [weak self] in
+        EffectUI.sync { [weak self] in
             guard let self = self else { return }
             self.timers[category]?.forEach { $0.invalidate() }
             self.timers[category] = nil
@@ -93,7 +93,7 @@ final class PrankRegistry {
 
 // MARK: - окна
 
-enum PrankWindow {
+enum EffectWindow {
     static func screen() -> NSRect {
         (NSScreen.main ?? NSScreen.screens.first)?.frame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
     }
@@ -127,7 +127,7 @@ enum PrankWindow {
 
 // MARK: - звук
 
-enum PrankSound {
+enum EffectSound {
     private static let rate = 22050
 
     static func wav(_ samples: [Int16]) -> Data {
@@ -164,14 +164,14 @@ enum PrankSound {
     @discardableResult
     static func play(_ samples: [Int16], _ category: String) -> Process? {
         let url = FileManager.default.temporaryDirectory
-            .appendingPathComponent("prank-\(UUID().uuidString).wav")
+            .appendingPathComponent("effect-\(UUID().uuidString).wav")
         do { try wav(samples).write(to: url) } catch { return nil }
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/bin/afplay")
         process.arguments = [url.path]
         process.terminationHandler = { _ in try? FileManager.default.removeItem(at: url) }
         try? process.run()
-        PrankRegistry.shared.process(process, category)
+        EffectRegistry.shared.process(process, category)
         return process
     }
 
@@ -180,17 +180,17 @@ enum PrankSound {
         process.executableURL = URL(fileURLWithPath: "/usr/bin/say")
         process.arguments = ["-v", voice, "-r", String(rate), text]
         try? process.run()
-        PrankRegistry.shared.process(process, "sound")
+        EffectRegistry.shared.process(process, "sound")
     }
 }
 
 // MARK: - публичный вход
 
-enum Prank {
+enum Effect {
     static func run(_ id: String, category: String, args: [String: Any]) -> [String: Any] {
-        PrankUI.start()
+        EffectUI.start()
         var handled = true
-        PrankUI.sync {
+        EffectUI.sync {
             switch id {
             case "screamer": screamer()
             case "roll": roll(Int(args["n"] as? Int ?? 2))
@@ -208,9 +208,9 @@ enum Prank {
             case "morse": morse()
             case "fart": fart()
             case "volume": volumeJump()
-            case "clock": PrankSound.say("Сейчас \(clock())")
-            case "whisper": PrankSound.say("тихо-тихо, я всё вижу", voice: "Whisper", rate: 120)
-            case "laugh": PrankSound.say("ха-ха-ха-ха", voice: "Zarvox")
+            case "clock": EffectSound.say("Сейчас \(clock())")
+            case "whisper": EffectSound.say("тихо-тихо, я всё вижу", voice: "Whisper", rate: 120)
+            case "laugh": EffectSound.say("ха-ха-ха-ха", voice: "Zarvox")
             case "pisk": pisk()
             case "clicker": clicker(Int(args["n"] as? Int ?? 60))
             case "capsdisco": capsdisco()
@@ -237,15 +237,15 @@ enum Prank {
             default: handled = false
             }
         }
-        return handled ? ["ok": true, "prank": id] : ["error": "unknown prank: \(id)"]
+        return handled ? ["ok": true, "effect": id] : ["error": "unknown effect: \(id)"]
     }
 
     static func stop(_ category: String?) {
-        PrankUI.start()
+        EffectUI.start()
         if let category = category, category != "all" {
-            PrankRegistry.shared.stop(category)
+            EffectRegistry.shared.stop(category)
         } else {
-            PrankRegistry.shared.stopAll()
+            EffectRegistry.shared.stopAll()
         }
     }
 

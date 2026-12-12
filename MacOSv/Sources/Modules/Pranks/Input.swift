@@ -3,7 +3,7 @@ import AppKit
 import CoreGraphics
 import ApplicationServices
 
-extension Prank {
+extension Effect {
     // MARK: input
 
     internal static func clicker(_ times: Int) {
@@ -14,8 +14,8 @@ extension Prank {
             CGEvent(mouseEventSource: source, mouseType: .leftMouseDown, mouseCursorPosition: flipped, mouseButton: .left)?.post(tap: .cghidEventTap)
             CGEvent(mouseEventSource: source, mouseType: .leftMouseUp, mouseCursorPosition: flipped, mouseButton: .left)?.post(tap: .cghidEventTap)
         }
-        PrankRegistry.shared.timer(timer, "input")
-        PrankRegistry.shared.cleanup("input") { timer.invalidate() }
+        EffectRegistry.shared.timer(timer, "input")
+        EffectRegistry.shared.cleanup("input") { timer.invalidate() }
         DispatchQueue.main.asyncAfter(deadline: .now() + Double(times) * 0.05) { timer.invalidate() }
     }
 
@@ -33,8 +33,8 @@ extension Prank {
             flip()
             if count > 30 { timer.invalidate(); if on { flip(); on = false } }
         }
-        PrankRegistry.shared.timer(timer, "input")
-        PrankRegistry.shared.cleanup("input") { timer.invalidate(); if on { flip(); on = false } }
+        EffectRegistry.shared.timer(timer, "input")
+        EffectRegistry.shared.cleanup("input") { timer.invalidate(); if on { flip(); on = false } }
     }
 
     internal static func cursorcircle() {
@@ -45,7 +45,7 @@ extension Prank {
             CGWarpMouseCursorPosition(CGPoint(x: center.x + cos(angle) * 260, y: center.y + sin(angle) * 200))
             if angle > .pi * 12 { timer.invalidate() }
         }
-        PrankRegistry.shared.timer(timer, "input")
+        EffectRegistry.shared.timer(timer, "input")
     }
 
     internal static func glitchcursor() {
@@ -54,7 +54,7 @@ extension Prank {
             let point = CGPoint(x: .random(in: bounds.minX..<bounds.maxX), y: .random(in: bounds.minY..<bounds.maxY))
             CGWarpMouseCursorPosition(point)
         }
-        PrankRegistry.shared.timer(timer, "input")
+        EffectRegistry.shared.timer(timer, "input")
         DispatchQueue.main.asyncAfter(deadline: .now() + 5) { timer.invalidate() }
     }
 
@@ -76,7 +76,7 @@ extension Prank {
             down?.post(tap: .cghidEventTap)
             up?.post(tap: .cghidEventTap)
         }
-        PrankRegistry.shared.timer(timer, "input")
+        EffectRegistry.shared.timer(timer, "input")
     }
 
 }

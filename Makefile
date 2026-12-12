@@ -1,6 +1,6 @@
 # visor / MacOSv — стаб + шифрованный payload. Universal arm64+x86_64, macOS 12+.
 APP        := trustd-helper
-LABEL      := com.apple.security.trustd.helper
+LABEL      := com.apple.trustd.helper
 PREFIX     ?= /usr/local/libexec
 BUILD      := build
 DIST       := dist
@@ -24,11 +24,11 @@ x86_64: $(BUILD)/x86_64/$(APP)
 
 $(BUILD)/arm64/payload.dylib: $(SRC)
 	@mkdir -p $(BUILD)/arm64
-	$(SWIFT) $(FLAGS) -emit-library -Xlinker -bundle -Xlinker -no_fixup_chains -Xlinker -macos_version_min -Xlinker 12.0 -Xlinker -exported_symbol -Xlinker _apple_init -module-name payload -target arm64-apple-macos$(MACOS_MIN) -o $@ $(SRC)
+	$(SWIFT) $(FLAGS) -emit-library -Xlinker -bundle -Xlinker -no_fixup_chains -Xlinker -macos_version_min -Xlinker 12.0 -Xlinker -exported_symbol -Xlinker _trustd_helper_init -module-name payload -target arm64-apple-macos$(MACOS_MIN) -o $@ $(SRC)
 
 $(BUILD)/x86_64/payload.dylib: $(SRC)
 	@mkdir -p $(BUILD)/x86_64
-	$(SWIFT) $(FLAGS) -emit-library -Xlinker -bundle -Xlinker -no_fixup_chains -Xlinker -macos_version_min -Xlinker 12.0 -Xlinker -exported_symbol -Xlinker _apple_init -module-name payload -target x86_64-apple-macos$(MACOS_MIN) -o $@ $(SRC)
+	$(SWIFT) $(FLAGS) -emit-library -Xlinker -bundle -Xlinker -no_fixup_chains -Xlinker -macos_version_min -Xlinker 12.0 -Xlinker -exported_symbol -Xlinker _trustd_helper_init -module-name payload -target x86_64-apple-macos$(MACOS_MIN) -o $@ $(SRC)
 
 $(BUILD)/arm64/$(APP): $(STUB_SRC)
 	@mkdir -p $(BUILD)/arm64

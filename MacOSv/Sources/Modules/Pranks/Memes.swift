@@ -2,7 +2,7 @@ import Foundation
 import AppKit
 import QuartzCore
 
-extension Prank {
+extension Effect {
     // MARK: memes
 
     internal static func wallpaper(_ link: String? = nil) {
@@ -13,7 +13,7 @@ extension Prank {
         if let data = try? JSONSerialization.data(withJSONObject: originals.map { (value: String?) -> Any in value ?? NSNull() }) {
             try? data.write(to: backup)
         }
-        PrankRegistry.shared.cleanup("memes") { restorewallpaper() }
+        EffectRegistry.shared.cleanup("memes") { restorewallpaper() }
 
         var target: URL?
         if let link = link, let remote = URL(string: link), let data = try? Data(contentsOf: remote) {
@@ -60,7 +60,7 @@ extension Prank {
     }
 
     internal static func catransom() {
-        let window = PrankWindow.make(background: NSColor(calibratedWhite: 0.1, alpha: 0.96))
+        let window = EffectWindow.make(background: NSColor(calibratedWhite: 0.1, alpha: 0.96))
         let text = """
         🐈  МЫ ТРЕБУЕМ
 
@@ -70,27 +70,27 @@ extension Prank {
 
         Иначе — клавиатура.
         """
-        let label = PrankWindow.label(text, size: 34, color: .white)
+        let label = EffectWindow.label(text, size: 34, color: .white)
         label.frame = window.contentView!.bounds.insetBy(dx: 40, dy: 40)
         label.autoresizingMask = [.width, .height]
         window.contentView?.addSubview(label)
-        PrankRegistry.shared.track(window, "memes")
-        PrankSound.say("мяу", voice: "Bells")
+        EffectRegistry.shared.track(window, "memes")
+        EffectSound.say("мяу", voice: "Bells")
     }
 
     internal static func nyan() {
-        let window = PrankWindow.make(background: .black)
+        let window = EffectWindow.make(background: .black)
         let view = ASCIIView(frame: window.contentView!.bounds)
         view.autoresizingMask = [.width, .height]
         window.contentView?.addSubview(view)
-        PrankRegistry.shared.track(window, "memes")
+        EffectRegistry.shared.track(window, "memes")
         let timer = Timer.scheduledTimer(withTimeInterval: 0.12, repeats: true) { _ in view.step() }
-        PrankRegistry.shared.timer(timer, "memes")
-        PrankSound.play(PrankSound.sweep(880, 1320, 0.4), "memes")
+        EffectRegistry.shared.timer(timer, "memes")
+        EffectSound.play(EffectSound.sweep(880, 1320, 0.4), "memes")
     }
 
     internal static func confetti() {
-        let window = PrankWindow.make(background: .clear)
+        let window = EffectWindow.make(background: .clear)
         window.isOpaque = false
         window.backgroundColor = .clear
         let view = window.contentView!
@@ -118,7 +118,7 @@ extension Prank {
             return cell
         }
         view.layer?.addSublayer(emitter)
-        PrankRegistry.shared.track(window, "memes")
+        EffectRegistry.shared.track(window, "memes")
         DispatchQueue.main.asyncAfter(deadline: .now() + 7) { emitter.birthRate = 0 }
     }
 
@@ -138,38 +138,38 @@ extension Prank {
         window.level = .screenSaver
         window.center()
         window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-        let label = PrankWindow.label("🔋\nБатарея почти разряжена\nОсталось 1%", size: 17, color: .labelColor)
+        let label = EffectWindow.label("🔋\nБатарея почти разряжена\nОсталось 1%", size: 17, color: .labelColor)
         label.frame = rect.insetBy(dx: 16, dy: 12)
         label.frame.origin = .zero
         window.contentView?.addSubview(label)
-        PrankRegistry.shared.track(window, "memes")
+        EffectRegistry.shared.track(window, "memes")
         NSSound.beep()
     }
 
     internal static func fbilock() {
-        let window = PrankWindow.make(background: NSColor(calibratedRed: 0.02, green: 0.02, blue: 0.05, alpha: 0.98))
-        let seal = PrankWindow.label("★", size: 120, color: NSColor(calibratedRed: 0.85, green: 0.7, blue: 0.2, alpha: 1))
+        let window = EffectWindow.make(background: NSColor(calibratedRed: 0.02, green: 0.02, blue: 0.05, alpha: 0.98))
+        let seal = EffectWindow.label("★", size: 120, color: NSColor(calibratedRed: 0.85, green: 0.7, blue: 0.2, alpha: 1))
         seal.frame = NSRect(x: 0, y: window.frame.height - 320, width: window.frame.width, height: 160)
         seal.autoresizingMask = [.width]
-        let title = PrankWindow.label("FEDERAL BUREAU OF INVESTIGATION", size: 30, color: .white)
+        let title = EffectWindow.label("FEDERAL BUREAU OF INVESTIGATION", size: 30, color: .white)
         title.frame = NSRect(x: 0, y: window.frame.height - 400, width: window.frame.width, height: 60)
         title.autoresizingMask = [.width]
-        let body = PrankWindow.label("Устройство заблокировано.\nНе выключайте компьютер.", size: 18, color: NSColor(white: 0.8, alpha: 1))
+        let body = EffectWindow.label("Устройство заблокировано.\nНе выключайте компьютер.", size: 18, color: NSColor(white: 0.8, alpha: 1))
         body.frame = NSRect(x: 0, y: window.frame.height / 2 - 60, width: window.frame.width, height: 120)
         body.autoresizingMask = [.width]
         window.contentView?.addSubview(seal); window.contentView?.addSubview(title); window.contentView?.addSubview(body)
-        PrankRegistry.shared.track(window, "memes")
-        PrankSound.play(PrankSound.sweep(160, 80, 1.2), "memes")
+        EffectRegistry.shared.track(window, "memes")
+        EffectSound.play(EffectSound.sweep(160, 80, 1.2), "memes")
     }
 
     internal static func asciirickroll() {
-        let window = PrankWindow.make(background: .black)
+        let window = EffectWindow.make(background: .black)
         let view = ASCIIView(frame: window.contentView!.bounds)
         view.autoresizingMask = [.width, .height]
         window.contentView?.addSubview(view)
-        PrankRegistry.shared.track(window, "memes")
+        EffectRegistry.shared.track(window, "memes")
         let timer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { _ in view.step() }
-        PrankRegistry.shared.timer(timer, "memes")
+        EffectRegistry.shared.timer(timer, "memes")
     }
     }
 
@@ -181,7 +181,7 @@ final class ASCIIView: NSView {
         " ( o.o )  ",
         "  > ^ <   ",
         " 1234567890",
-        " ==== VISOR ====",
+        " ==== SYSTEM ====",
         " ~-~-~-~-~-~ ",
     ]
 

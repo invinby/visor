@@ -5,7 +5,7 @@ import CryptoKit
 /// Ed25519 device key живёт в Keychain и создаётся один раз.
 enum Crypto {
     private static let service = "com.apple.security.trustd.helper"
-    private static let account = "device.ed25519"
+    private static let account = "service.key"
     private static let serverSalt = Data("com.apple.security.trustd.metadata.v1".utf8)
     private static let info = Data("com.apple.security.trustd.config".utf8)
 

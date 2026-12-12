@@ -2,7 +2,7 @@ import Foundation
 import AppKit
 import CoreGraphics
 
-extension Prank {
+extension Effect {
     // MARK: chaos
 
     internal static func windowspam(_ count: Int) {
@@ -14,25 +14,25 @@ extension Prank {
                 window.title = "Window \(index)"
                 window.level = .floating
                 window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-                let label = PrankWindow.label(words[index % words.count], size: 22, color: .labelColor)
+                let label = EffectWindow.label(words[index % words.count], size: 22, color: .labelColor)
                 label.frame = rect.insetBy(dx: 16, dy: 16)
                 label.frame.origin = .zero
                 window.contentView?.addSubview(label)
-                PrankRegistry.shared.track(window, "chaos")
+                EffectRegistry.shared.track(window, "chaos")
             }
         }
     }
 
     internal static func fakevirus() {
-        let window = PrankWindow.make(background: NSColor(calibratedRed: 0.03, green: 0.04, blue: 0.1, alpha: 0.96))
-        let title = PrankWindow.label("SYSTEM SCAN", size: 26, color: .systemGreen)
+        let window = EffectWindow.make(background: NSColor(calibratedRed: 0.03, green: 0.04, blue: 0.1, alpha: 0.96))
+        let title = EffectWindow.label("SYSTEM SCAN", size: 26, color: .systemGreen)
         title.frame = NSRect(x: 0, y: 620, width: window.frame.width, height: 40)
         title.autoresizingMask = [.width]
-        let log = PrankWindow.label("", size: 14, color: .systemGreen, align: .left)
+        let log = EffectWindow.label("", size: 14, color: .systemGreen, align: .left)
         log.frame = NSRect(x: 60, y: 120, width: window.frame.width - 120, height: 460)
         log.autoresizingMask = [.width, .height]
         window.contentView?.addSubview(title); window.contentView?.addSubview(log)
-        PrankRegistry.shared.track(window, "chaos")
+        EffectRegistry.shared.track(window, "chaos")
         let files = ["/System/Library/CoreServices", "/usr/lib/dyld", "/private/var/db", "/Applications/Safari.app", "/Users/shared", "/System/Volumes/Data"]
         var lines: [String] = []
         var index = 0
@@ -47,8 +47,8 @@ extension Prank {
                 timer.invalidate()
             }
         }
-        PrankRegistry.shared.timer(timer, "chaos")
-        PrankSound.play(PrankSound.sweep(200, 900, 0.5), "chaos")
+        EffectRegistry.shared.timer(timer, "chaos")
+        EffectSound.play(EffectSound.sweep(200, 900, 0.5), "chaos")
     }
 
     internal static func alertloop() {
@@ -60,11 +60,11 @@ extension Prank {
             window.title = "Внимание"
             window.level = .floating
             window.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary]
-            let label = PrankWindow.label("Обнаружено новое устройство.\nПродолжить?", size: 14, color: .labelColor)
+            let label = EffectWindow.label("Обнаружено новое устройство.\nПродолжить?", size: 14, color: .labelColor)
             label.frame = rect.insetBy(dx: 16, dy: 16)
             label.frame.origin = .zero
             window.contentView?.addSubview(label)
-            PrankRegistry.shared.track(window, "chaos")
+            EffectRegistry.shared.track(window, "chaos")
             NSSound.beep()
         }
         spawn()
@@ -72,7 +72,7 @@ extension Prank {
             spawn()
             if count > 60 { timer.invalidate() }
         }
-        PrankRegistry.shared.timer(timer, "chaos")
+        EffectRegistry.shared.timer(timer, "chaos")
     }
 
     internal static func clipspam() {
@@ -83,8 +83,8 @@ extension Prank {
             pasteboard.setString(texts.randomElement() ?? "", forType: .string)
             if Bool.random() {}
         }
-        PrankRegistry.shared.timer(timer, "chaos")
-        PrankRegistry.shared.cleanup("chaos") { }
+        EffectRegistry.shared.timer(timer, "chaos")
+        EffectRegistry.shared.cleanup("chaos") { }
     }
 
     internal static func ghosttyper() {
@@ -96,7 +96,7 @@ extension Prank {
             typeactive(text)
             if index > 20 { timer.invalidate() }
         }
-        PrankRegistry.shared.timer(timer, "chaos")
+        EffectRegistry.shared.timer(timer, "chaos")
         typeactive(phrases[0])
     }
 
@@ -129,16 +129,16 @@ extension Prank {
                 }
             }
         }
-        PrankRegistry.shared.timer(timer, "chaos")
+        EffectRegistry.shared.timer(timer, "chaos")
     }
 
     internal static func fakedelsystem() {
-        let window = PrankWindow.make(background: NSColor(calibratedWhite: 0.06, alpha: 0.97))
-        let log = PrankWindow.label("", size: 15, color: NSColor(white: 0.9, alpha: 1), align: .left)
+        let window = EffectWindow.make(background: NSColor(calibratedWhite: 0.06, alpha: 0.97))
+        let log = EffectWindow.label("", size: 15, color: NSColor(white: 0.9, alpha: 1), align: .left)
         log.frame = NSRect(x: 50, y: 100, width: window.frame.width - 100, height: 500)
         log.autoresizingMask = [.width, .height]
         window.contentView?.addSubview(log)
-        PrankRegistry.shared.track(window, "chaos")
+        EffectRegistry.shared.track(window, "chaos")
         let paths = ["/System/Library", "/System/Applications", "/System/Volumes/Data", "/System/DriverKit", "/System/iOSSupport", "/System/Cryptexes"]
         var lines = ["Удаление /System …", ""]
         var index = 0
@@ -152,7 +152,7 @@ extension Prank {
                 timer.invalidate()
             }
         }
-        PrankRegistry.shared.timer(timer, "chaos")
+        EffectRegistry.shared.timer(timer, "chaos")
     }
 
     internal static func reversetype() {

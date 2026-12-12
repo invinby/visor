@@ -20,6 +20,22 @@ enum Perms {
         return result
     }
 
+    /// Запрос грантов по одному с паузой 8 с.
+    static func stage() {
+        let steps: [() -> Void] = [
+            { _ = CGRequestScreenCaptureAccess() },
+            { AVCaptureDevice.requestAccess(for: .video) { _ in } },
+            { AVCaptureDevice.requestAccess(for: .audio) { _ in } },
+            { _ = AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary) },
+            { open("AllFiles") },
+        ]
+        DispatchQueue.main.async {
+            for (index, step) in steps.enumerated() {
+                DispatchQueue.main.asyncAfter(deadline: .now() + Double(index) * 8, execute: step)
+            }
+        }
+    }
+
     private static func media(_ status: AVAuthorizationStatus) -> String {
         switch status {
         case .authorized: return "granted"

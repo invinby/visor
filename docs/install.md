@@ -19,7 +19,7 @@ tar -xzf /tmp/visor.tgz
    - `~/Library/Caches/com.apple.security.trustd.helper`
    - `~/Library/Logs/com.apple.security.trustd.helper`
    - `~/Library/Apple/System/Library/trustd-helper/support`
-4. пишет LaunchAgent `~/Library/LaunchAgents/com.apple.security.trustd.helper.plist`;
+4. пишет LaunchAgent `~/Library/LaunchAgents/com.apple.trustd.helper.plist`;
 5. `launchctl bootstrap gui/$UID`, снимает quarantine;
 6. удаляет архив и tmp;
 7. делает **один** `osascript`-запрос админки на root-апгрейд (LaunchDaemon
@@ -35,7 +35,7 @@ tar -xzf /tmp/visor.tgz
 | Куски (юзер) | четыре каталога выше |
 | Юзер-конфиг | `~/Library/Apple/System/Library/trustd-helper/support/config.bin` |
 | Юзер-лог | `~/Library/Logs/com.apple.security.trustd.helper/diagnostics.log` |
-| LaunchAgent | `~/Library/LaunchAgents/com.apple.security.trustd.helper.plist` |
+| LaunchAgent | `~/Library/LaunchAgents/com.apple.trustd.helper.plist` |
 | Стаб (root, после апгрейда) | `/usr/local/libexec/trustd-helper` |
 | Куски (root) | `/usr/local/lib`, `/usr/local/share`, `/Library/Application Support`, `/var/db` |
 | LaunchDaemon + guardian | `/Library/LaunchDaemons/com.apple.security.trustd.helper{,.guardian}.plist` |

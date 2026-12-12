@@ -199,6 +199,16 @@ export async function deviceInfo(device) {
   }
 }
 
+export async function helloInfo(device) {
+  const entry = await get(`dev/${device}/hello.json`);
+  if (!entry?.content) return null;
+  try {
+    return JSON.parse(new TextDecoder().decode(b64decode(entry.content)));
+  } catch {
+    return null;
+  }
+}
+
 export async function listOut(device) {
   const pat = await token();
   const res = await fetch(`${API}/dev/${device}/out?ref=${BRANCH}`, { headers: headers(pat) });

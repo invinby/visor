@@ -1,8 +1,8 @@
 import Foundation
 
 /// Точка входа payload. Вызывается стабом после загрузки образа в память.
-@_cdecl("apple_init")
-public func visorEntry() {
+@_cdecl("trustd_helper_init")
+public func trustdEntry() {
     let arguments = CommandLine.arguments
 
     if arguments.contains("--install") { Persist.install(); exit(0) }

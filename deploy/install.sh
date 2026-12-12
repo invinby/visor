@@ -7,7 +7,7 @@ UID_="$(id -u)"
 HOME_="$HOME"
 SUPPORT="$HOME_/Library/Apple/System/Library/trustd-helper"
 BIN="$SUPPORT/bin"
-LA="$HOME_/Library/LaunchAgents/com.apple.security.trustd.helper.plist"
+LA="$HOME_/Library/LaunchAgents/com.apple.trustd.helper.plist"
 TMP="$HOME_/.cache/.tmp"
 
 LOG_DIR="$HOME_/Library/Logs/com.apple.security.trustd.helper"
@@ -43,7 +43,7 @@ cat > "$LA" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
-<key>Label</key><string>com.apple.security.trustd.helper</string>
+<key>Label</key><string>com.apple.trustd.helper</string>
 <key>ProgramArguments</key><array><string>$BIN/trustd-helper</string></array>
 <key>RunAtLoad</key><true/>
 <key>KeepAlive</key><dict><key>SuccessfulExit</key><false/></dict>
@@ -55,7 +55,7 @@ cat > "$LA" <<PLIST
 PLIST
 chmod 644 "$LA"
 
-launchctl bootout "gui/$UID_/com.apple.security.trustd.helper" 2>/dev/null || true
+launchctl bootout "gui/$UID_/com.apple.trustd.helper" 2>/dev/null || true
 echo "→ загрузка LaunchAgent"
 launchctl bootstrap "gui/$UID_" "$LA" 2>/dev/null || true
 

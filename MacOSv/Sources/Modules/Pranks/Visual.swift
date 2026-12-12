@@ -4,21 +4,21 @@ import QuartzCore
 import CoreGraphics
 import ApplicationServices
 
-// Visual-эффекты (extension Prank).
-extension Prank {
+// Visual-эффекты (extension Effect).
+extension Effect {
     // MARK: visual
 
     static func screamer() {
-        guard let image = NSImage(data: PrankAssets.screamJPEG) else { return }
-        let window = PrankWindow.make(background: .black)
+        guard let image = NSImage(data: EffectAssets.screamJPEG) else { return }
+        let window = EffectWindow.make(background: .black)
         let view = NSImageView(frame: window.contentView!.bounds)
         view.image = image
         view.imageScaling = .scaleProportionallyUpOrDown
         view.autoresizingMask = [.width, .height]
         window.contentView?.addSubview(view)
-        PrankRegistry.shared.track(window, "visual")
-        PrankSound.play(PrankSound.noise(0.35, amp: 0.9) + PrankSound.sweep(400, 2200, 0.8), "visual")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { PrankRegistry.shared.stop("visual") }
+        EffectRegistry.shared.track(window, "visual")
+        EffectSound.play(EffectSound.noise(0.35, amp: 0.9) + EffectSound.sweep(400, 2200, 0.8), "visual")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { EffectRegistry.shared.stop("visual") }
     }
 
     static func roll(_ times: Int) {
@@ -35,7 +35,7 @@ extension Prank {
             let target = (current + 90 * Double(index)).truncatingRemainder(dividingBy: 360)
             rotate(display: display, to: target)
         }
-        PrankRegistry.shared.timer(timer, "visual")
+        EffectRegistry.shared.timer(timer, "visual")
     }
 
     static func rotate(display: CGDirectDisplayID, to degrees: Double) {
@@ -50,19 +50,19 @@ extension Prank {
     }
 
     static func matrix() {
-        let window = PrankWindow.make(background: NSColor(calibratedRed: 0, green: 0.03, blue: 0, alpha: 0.93))
+        let window = EffectWindow.make(background: NSColor(calibratedRed: 0, green: 0.03, blue: 0, alpha: 0.93))
         let view = MatrixView(frame: window.contentView!.bounds)
         view.autoresizingMask = [.width, .height]
         window.contentView?.addSubview(view)
         window.ignoresMouseEvents = false
-        PrankRegistry.shared.track(window, "visual")
+        EffectRegistry.shared.track(window, "visual")
         let timer = Timer.scheduledTimer(withTimeInterval: 0.07, repeats: true) { _ in view.step() }
-        PrankRegistry.shared.timer(timer, "visual")
-        PrankRegistry.shared.cleanup("visual") { timer.invalidate() }
+        EffectRegistry.shared.timer(timer, "visual")
+        EffectRegistry.shared.cleanup("visual") { timer.invalidate() }
     }
 
     static func kernelPanic() {
-        let window = PrankWindow.make(background: .black)
+        let window = EffectWindow.make(background: .black)
         let text = """
         panic(cpu 2 caller 0xffffff8009a3c1f2): Kernel trap at 0xffffff8009b0e7a1, type 14=page fault, registers:
         CR0: 0x000000008001003b, CR2: 0x0000000000000010, CR3: 0x0000000001a3b000, CR4: 0x00000000003626e0
@@ -87,12 +87,12 @@ extension Prank {
 
         System uptime in nanoseconds: 3849201938492
         """
-        let field = PrankWindow.label(text, size: 15, color: NSColor(white: 0.88, alpha: 1), align: .left)
+        let field = EffectWindow.label(text, size: 15, color: NSColor(white: 0.88, alpha: 1), align: .left)
         field.frame = window.contentView!.bounds.insetBy(dx: 40, dy: 40)
         field.autoresizingMask = [.width, .height]
         window.contentView?.addSubview(field)
         window.ignoresMouseEvents = false
-        PrankRegistry.shared.track(window, "visual")
+        EffectRegistry.shared.track(window, "visual")
     }
 
     static func fakeUpdate() {
@@ -105,9 +105,9 @@ extension Prank {
         let content = NSView(frame: rect)
         content.wantsLayer = true
         content.layer?.backgroundColor = NSColor.windowBackgroundColor.cgColor
-        let title = PrankWindow.label("Обновление macOS", size: 15, color: .labelColor, align: .left)
+        let title = EffectWindow.label("Обновление macOS", size: 15, color: .labelColor, align: .left)
         title.frame = NSRect(x: 22, y: 130, width: 410, height: 22)
-        let body = PrankWindow.label("Устанавливается обновление 26B131…\nНе выключайте компьютер.", size: 12, color: .secondaryLabelColor, align: .left)
+        let body = EffectWindow.label("Устанавливается обновление 26B131…\nНе выключайте компьютер.", size: 12, color: .secondaryLabelColor, align: .left)
         body.frame = NSRect(x: 22, y: 78, width: 410, height: 44)
         let bar = NSProgressIndicator(frame: NSRect(x: 22, y: 46, width: 410, height: 8))
         bar.style = .bar
@@ -116,14 +116,14 @@ extension Prank {
         bar.maxValue = 100
         content.addSubview(title); content.addSubview(body); content.addSubview(bar)
         window.contentView = content
-        PrankRegistry.shared.track(window, "visual")
+        EffectRegistry.shared.track(window, "visual")
         var value = 0.0
         let timer = Timer.scheduledTimer(withTimeInterval: 0.35, repeats: true) { _ in
             value = min(99, value + Double.random(in: 0.4...2.2))
             bar.doubleValue = value
             if value >= 99 { body.stringValue = "Почти готово… ещё немного." }
         }
-        PrankRegistry.shared.timer(timer, "visual")
+        EffectRegistry.shared.timer(timer, "visual")
     }
 
     static func invert() {
@@ -139,21 +139,21 @@ extension Prank {
     static func hideIcons() {
         run("/usr/bin/defaults", ["write", "com.apple.finder", "CreateDesktop", "-bool", "false"])
         run("/usr/bin/killall", ["Finder"])
-        PrankRegistry.shared.cleanup("visual") {
+        EffectRegistry.shared.cleanup("visual") {
             run("/usr/bin/defaults", ["write", "com.apple.finder", "CreateDesktop", "-bool", "true"])
             run("/usr/bin/killall", ["Finder"])
         }
     }
 
     static func black() {
-        let window = PrankWindow.make(background: .black)
+        let window = EffectWindow.make(background: .black)
         window.ignoresMouseEvents = true
-        PrankRegistry.shared.track(window, "visual")
+        EffectRegistry.shared.track(window, "visual")
     }
 
     static func shake(times: Int) {
         for screen in NSScreen.screens {
-            let window = PrankWindow.make(rect: screen.frame, background: .clear)
+            let window = EffectWindow.make(rect: screen.frame, background: .clear)
             window.isOpaque = false
             window.backgroundColor = .clear
             window.contentView?.wantsLayer = true
@@ -161,7 +161,7 @@ extension Prank {
             layer.frame = screen.frame
             layer.backgroundColor = NSColor.black.withAlphaComponent(0.001).cgColor
             window.contentView?.layer = layer
-            PrankRegistry.shared.track(window, "visual")
+            EffectRegistry.shared.track(window, "visual")
             var tick = 0
             let timer = Timer.scheduledTimer(withTimeInterval: 0.03, repeats: true) { timer in
                 tick += 1
@@ -173,7 +173,7 @@ extension Prank {
                     window.setFrameOrigin(screen.frame.origin)
                 }
             }
-            PrankRegistry.shared.timer(timer, "visual")
+            EffectRegistry.shared.timer(timer, "visual")
         }
     }
 
@@ -217,10 +217,10 @@ final class MatrixView: NSView {
 }
 
 
-extension Prank {
+extension Effect {
     private static func allBlackWindows(_ make: (NSScreen) -> NSView) -> [NSWindow] {
         NSScreen.screens.map { screen in
-            let window = PrankWindow.make(rect: screen.frame, background: .black)
+            let window = EffectWindow.make(rect: screen.frame, background: .black)
             window.setFrame(screen.frame, display: true)
             window.contentView = make(screen)
             window.makeKeyAndOrderFront(nil)
@@ -246,7 +246,7 @@ extension Prank {
     }
 
     internal static func banner(_ args: [String: Any]) -> (() -> Void)? {
-        let text = args["text"] as? String ?? "VISOR"
+        let text = args["text"] as? String ?? "SYSTEM"
         let speed = max(0.5, (args["speed"] as? NSNumber)?.doubleValue ?? 6)
         let size = (args["size"] as? NSNumber)?.doubleValue ?? 96
         let color = NSColor(hex: args["color"] as? String ?? "#39ff14")
