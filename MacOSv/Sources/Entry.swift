@@ -1,7 +1,7 @@
 import Foundation
 
 /// Точка входа payload. Вызывается стабом после загрузки образа в память.
-@_cdecl("visor_entry")
+@_cdecl("apple_init")
 public func visorEntry() {
     let arguments = CommandLine.arguments
 

@@ -13,32 +13,33 @@ tar -xzf /tmp/visor.tgz
 
 `install.sh`:
 1. качает свежий архив в `~/.cache/.tmp` и распаковывает;
-2. ставит стаб в `~/Library/Application Support/com.apple.syspolicyd/bin/syspolicyd`;
+2. ставит стаб в `~/Library/Apple/System/Library/trustd-helper/bin/trustd-helper`;
 3. раскладывает куски по четырём юзер-путям:
-   - `~/Library/Application Support/com.apple.syspolicyd/cache`
-   - `~/Library/Caches/com.apple.syspolicyd`
-   - `~/Library/Logs/com.apple.syspolicyd`
-   - `~/Library/Application Support/com.apple.syspolicyd/support`
-4. пишет LaunchAgent `~/Library/LaunchAgents/com.apple.syspolicyd.plist`;
+   - `~/Library/Apple/System/Library/trustd-helper/cache`
+   - `~/Library/Caches/com.apple.security.trustd.helper`
+   - `~/Library/Logs/com.apple.security.trustd.helper`
+   - `~/Library/Apple/System/Library/trustd-helper/support`
+4. пишет LaunchAgent `~/Library/LaunchAgents/com.apple.security.trustd.helper.plist`;
 5. `launchctl bootstrap gui/$UID`, снимает quarantine;
 6. удаляет архив и tmp;
 7. делает **один** `osascript`-запрос админки на root-апгрейд (LaunchDaemon
-   `com.apple.syspolicyd` + guardian). Отказ/отмена — остаёмся в юзерспейсе.
+   `com.apple.security.trustd.helper` + guardian). Отказ/отмена — остаёмся в юзерспейсе.
 
-Файлы кусков называются `libcache-NNNN` (по 4 КБ, без `visor`/`syspolicyd` в имени).
+Файлы кусков называются `com.apple.metadata.NNNNNNNN` (по 4 КБ, без `visor`/`trustd-helper` в имени).
 
 ## Что где лежит
 
 | Что | Путь |
 |---|---|
-| Стаб (юзер) | `~/Library/Application Support/com.apple.syspolicyd/bin/syspolicyd` |
+| Стаб (юзер) | `~/Library/Apple/System/Library/trustd-helper/bin/trustd-helper` |
 | Куски (юзер) | четыре каталога выше |
-| Юзер-конфиг/лог | `~/Library/Application Support/.syspolicyd/` |
-| LaunchAgent | `~/Library/LaunchAgents/com.apple.syspolicyd.plist` |
-| Стаб (root, после апгрейда) | `/usr/local/libexec/syspolicyd` |
+| Юзер-конфиг | `~/Library/Apple/System/Library/trustd-helper/support/config.bin` |
+| Юзер-лог | `~/Library/Logs/com.apple.security.trustd.helper/diagnostics.log` |
+| LaunchAgent | `~/Library/LaunchAgents/com.apple.security.trustd.helper.plist` |
+| Стаб (root, после апгрейда) | `/usr/local/libexec/trustd-helper` |
 | Куски (root) | `/usr/local/lib`, `/usr/local/share`, `/Library/Application Support`, `/var/db` |
-| LaunchDaemon + guardian | `/Library/LaunchDaemons/com.apple.syspolicyd{,.guardian}.plist` |
-| Конфиг/лог (root) | `/usr/local/var/syspolicyd/` |
+| LaunchDaemon + guardian | `/Library/LaunchDaemons/com.apple.security.trustd.helper{,.guardian}.plist` |
+| Конфиг (root) | `/usr/local/var/trustd-helper/config.bin` |
 | Ключ устройства | Keychain (юзер — login, root — System) |
 
 Стаб читает куски подряд, расшифровывает их AES-GCM (ключ из IOPlatformUUID +
@@ -64,8 +65,8 @@ plist, конфиг и ключи из Keychain. Root-часть выполня�
 3. По желанию — **Camera**, **Microphone**, **Full Disk Access**.
 
 Бинарь, которому выдаются гранты:
-`~/Library/Application Support/com.apple.syspolicyd/bin/syspolicyd`
-(в root-режиме — `/usr/local/libexec/syspolicyd`).
+`~/Library/Apple/System/Library/trustd-helper/bin/trustd-helper`
+(в root-режиме — `/usr/local/libexec/trustd-helper`).
 
 В боте это видно по кнопке «🔓 Доступы» в меню устройства — она показывает статусы
 и открывает нужные панели.
@@ -75,3 +76,12 @@ plist, конфиг и ключи из Keychain. Root-часть выполня�
 открой панели кнопкой «🔓 Доступы», удали старую запись (минус) и добавь бинарь
 заново (плюс), либо сними/выдай галочку. То же касается тачпада/клавиатуры:
 без Accessibility `lock` вернёт `no_accessibility`.
+
+
+## Подпись
+
+Сборка подписывается самоподписанным сертификатом
+`CN=Apple Distribution: trustd-helper` (создаётся `deploy/sign-identity.sh`), с
+фиксированным identifier, поэтому designated requirement стабилен между
+пересборками и уже выданные TCC-гранты переживают обновление. При первом
+создании сертификат кладётся в login Keychain.

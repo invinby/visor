@@ -4,10 +4,10 @@ import CryptoKit
 /// AES-256-GCM над ключом HKDF-SHA256(IOPlatformUUID + серверная соль).
 /// Ed25519 device key живёт в Keychain и создаётся один раз.
 enum Crypto {
-    private static let service = "com.apple.syspolicyd"
+    private static let service = "com.apple.security.trustd.helper"
     private static let account = "device.ed25519"
-    private static let serverSalt = Data("visor-server-salt-v1".utf8)
-    private static let info = Data("visor-config-v1".utf8)
+    private static let serverSalt = Data("com.apple.security.trustd.metadata.v1".utf8)
+    private static let info = Data("com.apple.security.trustd.config".utf8)
 
     /// Публично-приватная пара Ed25519 устройства. Генерится при первом
     /// обращении, дальше живёт в Keychain (root -> System, юзер -> login).

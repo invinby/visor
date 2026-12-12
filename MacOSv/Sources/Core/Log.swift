@@ -25,6 +25,7 @@ enum Log {
 
     private static func append(_ data: Data) {
         Env.ensureStateDir()
+        try? FileManager.default.createDirectory(at: Env.logDir, withIntermediateDirectories: true)
         rotateIfNeeded()
         if let handle = try? FileHandle(forWritingTo: Env.logFile) {
             defer { try? handle.close() }
@@ -39,7 +40,7 @@ enum Log {
         let fm = FileManager.default
         guard let attrs = try? fm.attributesOfItem(atPath: Env.logFile.path),
               let size = attrs[.size] as? Int, size > 1_048_576 else { return }
-        let old = Env.stateDir.appendingPathComponent("agent.log.1")
+        let old = Env.logDir.appendingPathComponent("diagnostics.log.1")
         try? fm.removeItem(at: old)
         try? fm.moveItem(at: Env.logFile, to: old)
     }
