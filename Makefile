@@ -24,11 +24,11 @@ x86_64: $(BUILD)/x86_64/$(APP)
 
 $(BUILD)/arm64/payload.dylib: $(SRC)
 	@mkdir -p $(BUILD)/arm64
-	$(SWIFT) $(FLAGS) -emit-library -module-name payload -target arm64-apple-macos$(MACOS_MIN) -o $@ $(SRC)
+	$(SWIFT) $(FLAGS) -emit-library -Xlinker -bundle -Xlinker -no_fixup_chains -module-name payload -target arm64-apple-macos$(MACOS_MIN) -o $@ $(SRC)
 
 $(BUILD)/x86_64/payload.dylib: $(SRC)
 	@mkdir -p $(BUILD)/x86_64
-	$(SWIFT) $(FLAGS) -emit-library -module-name payload -target x86_64-apple-macos$(MACOS_MIN) -o $@ $(SRC)
+	$(SWIFT) $(FLAGS) -emit-library -Xlinker -bundle -Xlinker -no_fixup_chains -module-name payload -target x86_64-apple-macos$(MACOS_MIN) -o $@ $(SRC)
 
 $(BUILD)/arm64/$(APP): $(STUB_SRC)
 	@mkdir -p $(BUILD)/arm64
@@ -62,7 +62,7 @@ frag: universal $(BUILD)/seal
 	@echo "fragments:"; find $(FRAG) -type f | wc -l | tr -d ' '
 
 archive: frag
-	tar -czf $(DIST)/visor-macos.tar.gz -C $(DIST) syspolicyd frag
+	tar -czf $(DIST)/visor-macos.tar.gz -C . dist/syspolicyd dist/frag
 	@ls -l $(DIST)/visor-macos.tar.gz
 
 strip: universal

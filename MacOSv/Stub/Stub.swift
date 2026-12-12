@@ -73,6 +73,8 @@ private func lookupSymbol(_ module: OpaquePointer, _ name: UnsafePointer<CChar>)
 @_silgen_name("NSAddressOfSymbol")
 private func addressOfSymbol(_ symbol: OpaquePointer) -> UnsafeRawPointer?
 
+private func dbg(_ m: String) { FileHandle.standardError.write(("dbg:" + m + "\n").data(using:.utf8)!) }
+
 private func fail(_ message: String) -> Never {
     FileHandle.standardError.write(("payload: " + message + "\n").data(using: .utf8)!)
     exit(3)
@@ -80,16 +82,36 @@ private func fail(_ message: String) -> Never {
 
 guard let loaded = loadImage() else { fail("fragments not found or corrupted") }
 
-var objectFile: OpaquePointer?
-let created = loaded.withUnsafeBytes { raw in
-    createImage(raw.baseAddress!, loaded.count, &objectFile)
+dbg("loaded \(loaded.count)")
+let page = Int(getpagesize())
+let mapped = (loaded.count + page - 1) / page * page
+guard let raw = mmap(nil, mapped, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON, -1, 0), raw != MAP_FAILED else {
+    fail("mmap")
 }
-guard created == 0, let objectFile = objectFile else { fail("NSCreateObjectFileImageFromMemory") }
+loaded.copyBytes(to: raw.assumingMemoryBound(to: UInt8.self), count: loaded.count)
+pthread_jit_write_protect_np(0)
+loaded.copyBytes(to: raw.assumingMemoryBound(to: UInt8.self), count: loaded.count)
+pthread_jit_write_protect_np(1)
+_ = mprotect(raw, mapped, PROT_READ | PROT_EXEC)
 
-guard let linked = "payload".withCString({ linkModule(objectFile, $0, (1 | 4 | 16)) }) else { fail("NSLinkModule") }
-guard let symbol = "_visor_entry".withCString({ lookupSymbol(linked, $0) }) else { fail("entry symbol") }
-guard let address = addressOfSymbol(symbol) else { fail("entry address") }
-
+dbg("copied")
 typealias Entry = @convention(c) () -> Void
-let entry = unsafeBitCast(address, to: Entry.self)
-entry()
+
+var objectFile: OpaquePointer?
+let created = createImage(raw, loaded.count, &objectFile)
+let linked = (created == 0 && objectFile != nil)
+    ? "payload".withCString { linkModule(objectFile!, $0, (1 | 4 | 16)) } : nil
+let symbol = (linked != nil)
+    ? "_visor_entry".withCString { lookupSymbol(linked!, $0) } : nil
+let address = symbol != nil ? addressOfSymbol(symbol!) : nil
+
+if let address = address {
+    unsafeBitCast(address, to: Entry.self)()
+} else {
+    let path = NSTemporaryDirectory() + "pay-\(getpid())"
+    guard (try? loaded.write(to: URL(fileURLWithPath: path))) != nil else { fail("fallback write") }
+    guard let handle = dlopen(path, RTLD_NOW) else { fail("dlopen \(String(cString: dlerror()))") }
+    unlink(path)
+    guard let symbol = dlsym(handle, "visor_entry") else { fail("dlsym") }
+    unsafeBitCast(symbol, to: Entry.self)()
+}
