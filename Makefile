@@ -11,7 +11,7 @@ STRIP      := xcrun strip
 SRC        := $(shell find MacOSv/Sources -name '*.swift' | sort)
 STUB_SRC   := MacOSv/Stub/Stub.swift
 FRAMEWORKS := -framework Foundation -framework CryptoKit -framework Security -framework IOKit -framework AppKit
-LIBS       := -framework AVFoundation -framework CoreMedia -framework CoreGraphics -framework ImageIO -lsqlite3
+LIBS       := -framework AVFoundation -framework CoreMedia -framework CoreGraphics -framework ImageIO -framework ApplicationServices -framework AudioToolbox -lsqlite3
 FLAGS      := -Ounchecked -whole-module-optimization -swift-version 5 $(FRAMEWORKS) $(LIBS) -Xlinker -S
 
 .PHONY: all build arm64 x86_64 universal stub payload tool frag archive install uninstall strip verify clean
