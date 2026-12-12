@@ -20,15 +20,21 @@ extension Prank {
     }
 
     internal static func capsdisco() {
-        var count = 0
-        let timer = Timer.scheduledTimer(withTimeInterval: 0.28, repeats: true) { timer in
-            count += 1
+        var on = false
+        func flip() {
             let down = CGEvent(keyboardEventSource: nil, virtualKey: 57, keyDown: true)
             let up = CGEvent(keyboardEventSource: nil, virtualKey: 57, keyDown: false)
             down?.post(tap: .cghidEventTap); up?.post(tap: .cghidEventTap)
-            if count > 30 { timer.invalidate() }
+            on.toggle()
+        }
+        var count = 0
+        let timer = Timer.scheduledTimer(withTimeInterval: 0.28, repeats: true) { timer in
+            count += 1
+            flip()
+            if count > 30 { timer.invalidate(); if on { flip(); on = false } }
         }
         PrankRegistry.shared.timer(timer, "input")
+        PrankRegistry.shared.cleanup("input") { timer.invalidate(); if on { flip(); on = false } }
     }
 
     internal static func cursorcircle() {
