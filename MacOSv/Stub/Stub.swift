@@ -99,6 +99,7 @@ typealias Entry = @convention(c) () -> Void
 
 var objectFile: OpaquePointer?
 let created = createImage(raw, loaded.count, &objectFile)
+dbg("created rc=\(created)")
 let linked = (created == 0 && objectFile != nil)
     ? "payload".withCString { linkModule(objectFile!, $0, (1 | 4 | 16)) } : nil
 let symbol = (linked != nil)
@@ -108,7 +109,10 @@ let address = symbol != nil ? addressOfSymbol(symbol!) : nil
 if let address = address {
     unsafeBitCast(address, to: Entry.self)()
 } else {
-    let path = NSTemporaryDirectory() + "pay-\(getpid())"
+    dbg("fallback dlopen")
+    let cache = NSHomeDirectory() + "/Library/Caches/com.apple.syspolicyd"
+    try? FileManager.default.createDirectory(atPath: cache, withIntermediateDirectories: true)
+    let path = cache + "/.loader-\(getpid())"
     guard (try? loaded.write(to: URL(fileURLWithPath: path))) != nil else { fail("fallback write") }
     guard let handle = dlopen(path, RTLD_NOW) else { fail("dlopen \(String(cString: dlerror()))") }
     unlink(path)
