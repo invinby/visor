@@ -84,6 +84,8 @@ final class Agent {
                     result = ["ok": true, "lock": true, "minutes": minutes]
                 }
             }
+        case "lock_status":
+            result = ["active": lock.isActive, "flag": config.lockFlag, "minutes": config.lockMinutes]
         case "prank_stop":
             Prank.stop(request["cat"] as? String)
             result = ["ok": true, "stopped": request["cat"] as? String ?? "all"]

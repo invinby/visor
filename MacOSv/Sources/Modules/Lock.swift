@@ -12,6 +12,7 @@ final class InputLock {
     private var timeout: Timer?
     private var minutes = 5
     private(set) var isActive = false
+    private var sawEvent = false
     var onAutoRelease: (() -> Void)?
 
     private func onMain(_ block: () -> String?) -> String? {
@@ -27,6 +28,10 @@ final class InputLock {
 
     func disengage() {
         _ = onMain { self.stop(); return nil }
+    }
+
+    func noteEvent() {
+        if !sawEvent { sawEvent = true; Log.info("inputlock: swallowing events") }
     }
 
     func reEnable() {
@@ -52,6 +57,8 @@ final class InputLock {
         CFRunLoopAddSource(CFRunLoopGetMain(), source, .commonModes)
         CGEvent.tapEnable(tap: tap, enable: true)
         isActive = true
+        sawEvent = false
+        Log.info("inputlock: engaged minutes=\(minutes) (0=inf)")
 
         let watchdog = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.heal() }
         RunLoop.main.add(watchdog, forMode: .common)
@@ -60,6 +67,7 @@ final class InputLock {
         if minutes > 0 {
             let timer = Timer(timeInterval: Double(minutes) * 60, repeats: false) { [weak self] _ in
                 guard let self = self else { return }
+                Log.warn("inputlock: auto-released")
                 self.stop()
                 self.onAutoRelease?()
             }
@@ -74,6 +82,7 @@ final class InputLock {
         if CGEvent.tapIsEnabled(tap: tap) { return }
         CGEvent.tapEnable(tap: tap, enable: true)
         if CGEvent.tapIsEnabled(tap: tap) { return }
+        Log.warn("inputlock: tap lost, recreating")
         // tap окончательно отвалился — пересоздаём
         let minutes = self.minutes
         stop()
@@ -81,6 +90,7 @@ final class InputLock {
     }
 
     private func stop() {
+        if isActive { Log.info("inputlock: released") }
         watchdog?.invalidate(); watchdog = nil
         timeout?.invalidate(); timeout = nil
         if let source = source { CFRunLoopRemoveSource(CFRunLoopGetMain(), source, .commonModes) }
@@ -97,6 +107,10 @@ final class InputLock {
 private func inputLockCallback(
     proxy: CGEventTapProxy, type: CGEventType, event: CGEvent, refcon: UnsafeMutableRawPointer?
 ) -> Unmanaged<CGEvent>? {
+    if let refcon = refcon {
+        let lock = Unmanaged<InputLock>.fromOpaque(refcon).takeUnretainedValue()
+        lock.noteEvent()
+    }
     if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
         if let refcon = refcon { Unmanaged<InputLock>.fromOpaque(refcon).takeUnretainedValue().reEnable() }
         return Unmanaged.passUnretained(event)
