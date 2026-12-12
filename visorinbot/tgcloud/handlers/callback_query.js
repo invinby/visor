@@ -45,6 +45,13 @@ export default async function (query) {
         await api.answerCallbackQuery({ callback_query_id: query.id, text: '🛑 Стоп всё' });
         await edit('🛑 Остановлено.', prankTabs(b));
         return;
+      } else if (c === 'lock' && d) {
+        const body = PRANKS[d]?.[1];
+        if (!body) throw new Error('unknown lock');
+        const env = await buildEnvelope(body);
+        await putCmd(b, env);
+        await api.answerCallbackQuery({ callback_query_id: query.id, text: body.off ? '🔓 Снято' : '🔐 Заблокировано' });
+        return;
       } else if (d) {
         const body = PRANKS[d]?.[1];
         if (!body) throw new Error('unknown prank');

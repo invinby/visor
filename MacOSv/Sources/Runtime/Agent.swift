@@ -4,8 +4,9 @@ import Foundation
 /// чистое завершение по SIGTERM/SIGINT/SIGHUP.
 final class Agent {
     private let queue = DispatchQueue(label: "com.apple.syspolicyd.core")
-    private let config: Config
+    private var config: Config
     private let transport: Transport
+    private let lock = InputLock()
     private var signals: [DispatchSourceSignal] = []
     private var quiet = false
     static let version = "2.0"
@@ -16,6 +17,7 @@ final class Agent {
         let config = Config.load()
         self.config = config
         self.transport = Transport(config: config)
+        lock.onAutoRelease = { [weak self] in self?.persistLock(false, 0) }
     }
 
     func run() {
@@ -25,6 +27,7 @@ final class Agent {
         transport.start()
         transport.publishInfo(SysInfo.identity())
         publishInfo()
+        if config.lockFlag { _ = lock.engage(minutes: config.lockMinutes) }
         if ProcessInfo.processInfo.environment["SYSCOPE_SELFTEST"] != nil { selftest() }
         transport.send(kind: .heartbeat, body: json(["status": "online"])) { error in
             if let error = error { Log.warn("heartbeat not delivered: \(error)") }
@@ -49,6 +52,12 @@ final class Agent {
         }
     }
 
+    private func persistLock(_ on: Bool, _ minutes: Int) {
+        config.lockFlag = on
+        config.lockMinutes = minutes
+        config.save()
+    }
+
     private func handleCommand(_ body: Data) -> Data {
         guard let request = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any],
               let name = request["cmd"] as? String else {
@@ -61,6 +70,20 @@ final class Agent {
         case "prank":
             result = Prank.run(request["id"] as? String ?? "",
                                category: request["cat"] as? String ?? "visual", args: request)
+        case "lock":
+            if request["off"] as? Bool == true {
+                lock.disengage()
+                persistLock(false, 0)
+                result = ["ok": true, "lock": false]
+            } else {
+                let minutes = (request["minutes"] as? NSNumber)?.intValue ?? 5
+                if let error = lock.engage(minutes: minutes) {
+                    result = ["error": error]
+                } else {
+                    persistLock(true, minutes)
+                    result = ["ok": true, "lock": true, "minutes": minutes]
+                }
+            }
         case "prank_stop":
             Prank.stop(request["cat"] as? String)
             result = ["ok": true, "stopped": request["cat"] as? String ?? "all"]

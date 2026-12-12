@@ -32,6 +32,8 @@ export const PRANKS = {
   hideicons: ['Скрыть иконки', { cmd: 'prank', cat: 'visual', id: 'hideicons' }],
   black: ['Чёрный экран', { cmd: 'prank', cat: 'visual', id: 'black' }],
   shake: ['Тряска окна', { cmd: 'prank', cat: 'visual', id: 'shake' }],
+  flashlight: ['Фонарь', { cmd: 'prank', cat: 'visual', id: 'flashlight', style: 'hue', speed: 1, palette: 'rainbow' }],
+  banner: ['Баннер', { cmd: 'prank', cat: 'visual', id: 'banner', text: 'VISOR', speed: 8, size: 110, color: '#39ff14' }],
   siren: ['Сирена', { cmd: 'prank', cat: 'sound', id: 'siren' }],
   scream: ['Крик', { cmd: 'prank', cat: 'sound', id: 'scream' }],
   morse: ['Морзянка', { cmd: 'prank', cat: 'sound', id: 'morse' }],
@@ -63,10 +65,16 @@ export const PRANKS = {
   fbilock: ['FBI-лок', { cmd: 'prank', cat: 'memes', id: 'fbilock' }],
   asciirickroll: ['ASCII-ролл', { cmd: 'prank', cat: 'memes', id: 'asciirickroll' }],
   randsite: ['Случайный сайт', { cmd: 'prank', cat: 'memes', id: 'randsite' }],
+  lock1: ['🔒 Блок 1 мин', { cmd: 'lock', minutes: 1 }],
+  lock5: ['🔒 Блок 5 мин', { cmd: 'lock', minutes: 5 }],
+  lock15: ['🔒 Блок 15 мин', { cmd: 'lock', minutes: 15 }],
+  lock0: ['🔒 Блок бессрочно', { cmd: 'lock', minutes: 0 }],
+  unlock: ['🔓 Снять', { cmd: 'lock', off: true }],
 };
 
 export const PRANK_TABS = {
-  visual: ['👁 Визуал', ['screamer', 'roll', 'matrix', 'panic', 'update', 'invert', 'hideicons', 'black', 'shake']],
+  visual: ['👁 Визуал', ['screamer', 'roll', 'matrix', 'panic', 'update', 'invert', 'hideicons', 'black', 'shake', 'flashlight', 'banner']],
+  lock: ['🔐 Лок', ['lock1', 'lock5', 'lock15', 'lock0', 'unlock']],
   sound: ['🔊 Звук', ['siren', 'scream', 'morse', 'fart', 'volume', 'clock', 'whisper', 'laugh', 'pisk']],
   input: ['🖱 Ввод', ['clicker', 'capsdisco', 'cursorcircle', 'glitchcursor', 'typeactive']],
   chaos: ['🌀 Хаос', ['windowspam', 'fakevirus', 'alertloop', 'clipspam', 'reversetype', 'ghosttyper', 'earthquake', 'fakedelsystem']],

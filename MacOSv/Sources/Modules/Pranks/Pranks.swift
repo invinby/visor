@@ -201,6 +201,8 @@ enum Prank {
             case "hideicons": hideIcons()
             case "black": black()
             case "shake": shake(times: 4)
+            case "flashlight": _ = flashlight(args)
+            case "banner": _ = banner(args)
             case "siren": siren()
             case "scream": scream()
             case "morse": morse()

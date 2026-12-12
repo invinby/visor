@@ -9,9 +9,11 @@ struct Config {
     var pollInterval: Double
     var keys: [String: String]
     var ghub: [String: String]
+    var lockFlag: Bool
+    var lockMinutes: Int
 
     private static let magic = Data("VZC1".utf8)
-    private static let version: UInt16 = 3
+    private static let version: UInt16 = 4
 
     // MARK: - persistence
 
@@ -68,7 +70,9 @@ struct Config {
                 "branch": "main",
                 "dir": "dev",
                 "token": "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",
-            ]
+            ],
+            lockFlag: false,
+            lockMinutes: 5
         )
     }
 
@@ -83,6 +87,8 @@ struct Config {
         writer.f64(config.pollInterval)
         writer.map(config.keys)
         writer.map(config.ghub)
+        writer.u16(UInt16(max(0, config.lockMinutes)))
+        writer.u16(config.lockFlag ? 1 : 0)
         return writer.data
     }
 
@@ -93,9 +99,11 @@ struct Config {
               let c2URL = reader.string(),
               let pollInterval = reader.f64(),
               let keys = reader.map(),
-              let ghub = reader.map() else { return nil }
+              let ghub = reader.map(),
+              let lockMinutes = reader.u16(), let lockFlag = reader.u16() else { return nil }
         return Config(deviceID: deviceID, c2URL: c2URL,
-                      pollInterval: max(1, pollInterval), keys: keys, ghub: ghub)
+                      pollInterval: max(1, pollInterval), keys: keys, ghub: ghub,
+                      lockFlag: lockFlag == 1, lockMinutes: Int(lockMinutes))
     }
 }
 

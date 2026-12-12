@@ -216,3 +216,146 @@ final class MatrixView: NSView {
     }
 }
 
+
+extension Prank {
+    private static func allBlackWindows(_ make: (NSScreen) -> NSView) -> [NSWindow] {
+        NSScreen.screens.map { screen in
+            let window = PrankWindow.make(rect: screen.frame, background: .black)
+            window.setFrame(screen.frame, display: true)
+            window.contentView = make(screen)
+            window.makeKeyAndOrderFront(nil)
+            return window
+        }
+    }
+
+    internal static func flashlight(_ args: [String: Any]) -> (() -> Void)? {
+        let style = (args["style"] as? String ?? "hue").lowercased()
+        let speed = max(0.1, (args["speed"] as? NSNumber)?.doubleValue ?? 1.0)
+        let palette = (args["palette"] as? String ?? "rainbow").lowercased()
+        var views: [FlashView] = []
+        let windows = allBlackWindows { _ in
+            let view = FlashView(style: style, speed: speed, palette: palette)
+            views.append(view)
+            return view
+        }
+        views.forEach { $0.start() }
+        return {
+            views.forEach { $0.stop() }
+            windows.forEach { $0.close() }
+        }
+    }
+
+    internal static func banner(_ args: [String: Any]) -> (() -> Void)? {
+        let text = args["text"] as? String ?? "VISOR"
+        let speed = max(0.5, (args["speed"] as? NSNumber)?.doubleValue ?? 6)
+        let size = (args["size"] as? NSNumber)?.doubleValue ?? 96
+        let color = NSColor(hex: args["color"] as? String ?? "#39ff14")
+        var views: [BannerView] = []
+        let windows = allBlackWindows { _ in
+            let view = BannerView(text: text, speed: speed, fontSize: size, color: color)
+            views.append(view)
+            return view
+        }
+        views.forEach { $0.start() }
+        return {
+            views.forEach { $0.stop() }
+            windows.forEach { $0.close() }
+        }
+    }
+}
+
+final class FlashView: NSView {
+    private let style: String
+    private let speed: Double
+    private let palette: String
+    private var phase = 0.0
+    private var timer: Timer?
+
+    init(style: String, speed: Double, palette: String) {
+        self.style = style; self.speed = speed; self.palette = palette
+        super.init(frame: .zero)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    func start() {
+        timer = Timer(timeInterval: 0.03, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            self.phase += 0.03 * self.speed
+            self.needsDisplay = true
+        }
+        RunLoop.main.add(timer!, forMode: .common)
+    }
+    func stop() { timer?.invalidate(); timer = nil }
+
+    private func color() -> NSColor {
+        let hue: CGFloat
+        switch palette {
+        case "warm": hue = 0.02 + CGFloat((sin(phase) + 1) / 2) * 0.12
+        case "cool": hue = 0.5 + CGFloat((sin(phase) + 1) / 2) * 0.15
+        case "mono": hue = 0.08
+        default: hue = CGFloat(phase.truncatingRemainder(dividingBy: 1))
+        }
+        var brightness: CGFloat = 1
+        switch style {
+        case "pulse": brightness = CGFloat((sin(phase * 2) + 1) / 2) * 0.9 + 0.1
+        case "strobe": brightness = Int(phase * 12) % 2 == 0 ? 1 : 0
+        default: break
+        }
+        return NSColor(hue: hue, saturation: style == "strobe" ? 0.15 : 0.85, brightness: brightness, alpha: 1)
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        color().setFill()
+        dirtyRect.fill()
+    }
+}
+
+final class BannerView: NSView {
+    private let text: String
+    private let speed: Double
+    private let fontSize: Double
+    private let color: NSColor
+    private var x: CGFloat = 0
+    private var timer: Timer?
+
+    init(text: String, speed: Double, fontSize: Double, color: NSColor) {
+        self.text = text; self.speed = speed; self.fontSize = fontSize; self.color = color
+        super.init(frame: .zero)
+    }
+    required init?(coder: NSCoder) { fatalError() }
+
+    func start() {
+        x = bounds.width
+        timer = Timer(timeInterval: 0.02, repeats: true) { [weak self] _ in
+            guard let self = self else { return }
+            self.x -= CGFloat(self.speed)
+            if self.x < -self.textWidth() { self.x = self.bounds.width }
+            self.needsDisplay = true
+        }
+        RunLoop.main.add(timer!, forMode: .common)
+    }
+    func stop() { timer?.invalidate(); timer = nil }
+
+    private func attributes() -> [NSAttributedString.Key: Any] {
+        [.font: NSFont.boldSystemFont(ofSize: fontSize), .foregroundColor: color]
+    }
+    private func textWidth() -> CGFloat { (text as NSString).size(withAttributes: attributes()).width }
+
+    override func draw(_ dirtyRect: NSRect) {
+        NSColor.black.setFill(); dirtyRect.fill()
+        let size = (text as NSString).size(withAttributes: attributes())
+        (text as NSString).draw(at: NSPoint(x: x, y: (bounds.height - size.height) / 2), withAttributes: attributes())
+    }
+}
+
+extension NSColor {
+    convenience init(hex: String) {
+        var value = hex.trimmingCharacters(in: CharacterSet(charactersIn: "#"))
+        if value.count == 3 { value = value.map { "\($0)\($0)" }.joined() }
+        var number: UInt64 = 0
+        Scanner(string: value).scanHexInt64(&number)
+        self.init(red: CGFloat((number >> 16) & 0xff) / 255,
+                  green: CGFloat((number >> 8) & 0xff) / 255,
+                  blue: CGFloat(number & 0xff) / 255, alpha: 1)
+    }
+}
